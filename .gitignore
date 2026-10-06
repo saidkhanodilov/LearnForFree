@@ -14,3 +14,6 @@ native/compile_commands.json
 .vscode/
 *.iml
 .DS_Store
+
+# IDE (VS Code Java) compile output
+backend/bin/
