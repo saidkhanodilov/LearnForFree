@@ -1,5 +1,7 @@
 # LearnForFree
 
+*Platform where valuable resources are free and accessible.*
+
 A free, minimalist learning platform. Admins publish **skills** made of **units** and **lessons**
 (video, article or resources). Learners sign up, follow the path Khan-Academy style, and track
 their progress on a personal dashboard.
@@ -125,3 +127,7 @@ In *Admin → Content*, use **Add quiz** on any unit to write multiple-choice qu
 passing score (70% by default). Learners find the quiz at the end of the unit. Answers are graded
 on the server, and the correct answers are only revealed after a learner submits. Learners can retake a quiz as often
 as they like; the outline shows their best score and a ✓ once they pass.
+
+## License
+
+[MIT](LICENSE) © 2026 saidkhanodilov
