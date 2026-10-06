@@ -1,0 +1,67 @@
+package com.learnforfree.service;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** JSON shapes returned by the API. */
+public final class Views {
+
+    private Views() {
+    }
+
+    public record SkillCard(UUID id, String slug, String title, String summary, String level, String accent,
+                            boolean published, int unitCount, int lessonCount, int totalMinutes,
+                            int completedLessons) {
+    }
+
+    public record LessonItem(UUID id, String title, String kind, Integer durationSeconds, boolean completed) {
+    }
+
+    public record UnitOutline(UUID id, String title, String summary, int completedLessons, List<LessonItem> lessons) {
+    }
+
+    public record SkillOutline(UUID id, String slug, String title, String summary, String descriptionHtml,
+                               String level, String accent, boolean published, int totalLessons,
+                               int completedLessons, UUID nextLessonId, List<UnitOutline> units) {
+    }
+
+    public record VideoView(String type, String url, String mime) {
+    }
+
+    public record ResourceView(UUID id, String title, String fileName, String mimeType, long sizeBytes) {
+    }
+
+    public record SkillRef(String slug, String title, String accent) {
+    }
+
+    public record UnitRef(UUID id, String title, int number) {
+    }
+
+    public record LessonView(UUID id, String title, String kind, String bodyHtml, VideoView video,
+                             Integer durationSeconds, List<ResourceView> resources, boolean completed,
+                             SkillRef skill, UnitRef unit, List<LessonItem> unitLessons, UUID prevLessonId,
+                             UUID nextLessonId, int skillTotalLessons, int skillCompletedLessons) {
+    }
+
+    public record Me(UUID id, String email, String fullName, String role, Instant createdAt) {
+    }
+
+    public record Stats(int lessonsCompleted, int skillsStarted, int skillsCompleted, int minutesLearned) {
+    }
+
+    public record ContinueItem(String slug, String title, String accent, int completedLessons, int totalLessons,
+                               UUID nextLessonId, String nextLessonTitle) {
+    }
+
+    public record RecentItem(UUID lessonId, String lessonTitle, String skillTitle, String skillSlug,
+                             Instant completedAt) {
+    }
+
+    public record Dashboard(Me me, Stats stats, List<ContinueItem> continueLearning, List<RecentItem> recent,
+                            List<SkillCard> explore) {
+    }
+
+    public record DownloadLink(String url) {
+    }
+}

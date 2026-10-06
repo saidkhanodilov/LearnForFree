@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# build output
+backend/build/
+backend/.gradle/
+native/build/
+native/compile_commands.json
+
+# editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

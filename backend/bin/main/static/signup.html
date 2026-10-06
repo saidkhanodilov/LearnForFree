@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up — LearnForFree</title>
+  <meta name="description" content="Create your free LearnForFree account.">
+  <meta name="theme-color" content="#1F6F50">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/vendor/supabase-2.117.2.js" defer></script>
+  <script type="module" src="/js/pages/signup.js"></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="auth-wrap">
+    <div class="card auth-card">
+      <img class="logo" src="/img/logo-mark.svg" alt="">
+      <h1>Create your account</h1>
+      <p class="muted">Free forever. Your account just saves your progress.</p>
+      <div id="msg" class="hidden" role="alert"></div>
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input class="input" id="name" name="name" autocomplete="name" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+          <div class="pw-meter" id="meter" data-score="0"><i></i><i></i><i></i><i></i></div>
+          <span class="hint">At least 8 characters. Mix letters, numbers and symbols.</span>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input class="input" id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Create account</button>
+      </form>
+      <p class="auth-foot">Already have an account? <a href="/login">Log in</a></p>
+    </div>
+  </main>
+
+</body>
+</html>

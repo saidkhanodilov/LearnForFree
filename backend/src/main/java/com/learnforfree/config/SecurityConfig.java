@@ -1,0 +1,60 @@
+package com.learnforfree.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+
+import com.learnforfree.security.ProfileAuthenticationConverter;
+import com.learnforfree.security.SupabaseJwtDecoder;
+
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    JwtDecoder jwtDecoder(AppProperties props) {
+        return new SupabaseJwtDecoder(props.supabase());
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder decoder,
+                                            ProfileAuthenticationConverter converter,
+                                            AppProperties props) throws Exception {
+        String supabase = props.supabase().baseUrl();
+        String csp = String.join("; ",
+                "default-src 'self'",
+                "script-src 'self'",
+                "style-src 'self' https://fonts.googleapis.com",
+                "font-src 'self' https://fonts.gstatic.com",
+                "img-src 'self' data: " + supabase,
+                "media-src 'self' blob: " + supabase,
+                "connect-src 'self' " + supabase,
+                "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+                "frame-ancestors 'none'",
+                "object-src 'none'",
+                "base-uri 'self'",
+                "form-action 'self'");
+
+        http
+            // The API is stateless and authenticated with bearer tokens sent by
+            // JavaScript, never with cookies, so CSRF attacks do not apply.
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/config", "/api/skills", "/api/skills/*").permitAll()
+                .requestMatchers("/api/**").authenticated()
+                .anyRequest().permitAll())
+            .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(converter)))
+            .headers(h -> h
+                .contentSecurityPolicy(c -> c.policyDirectives(csp))
+                .referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .frameOptions(f -> f.deny())
+                .permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=()")));
+        return http.build();
+    }
+}
