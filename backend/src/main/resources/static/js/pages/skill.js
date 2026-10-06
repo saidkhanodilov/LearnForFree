@@ -9,6 +9,20 @@ function lessonRow(l) {
     h('span', { class: l.completed ? 'check done' : 'check', 'aria-hidden': 'true' }, icon('check')));
 }
 
+function quizRow(unit) {
+  const q = unit.quiz;
+  const status = q.passed
+    ? h('span', { class: 'badge badge-accent' }, `Passed · ${q.bestPercent}%`)
+    : q.bestPercent != null ? h('span', { class: 'badge badge-warn' }, `Best ${q.bestPercent}% · need ${q.passPercent}%`)
+      : h('span', { class: 'dur' }, `${q.questionCount} question${q.questionCount === 1 ? '' : 's'} · pass ${q.passPercent}%`);
+  return h('a', { class: 'lesson-row quiz-row', href: `/quiz?unit=${unit.id}` },
+    h('span', { class: 'kind', 'aria-hidden': 'true' }, icon('quiz')),
+    h('span', { class: 'title' }, h('strong', {}, 'Unit quiz'),
+      h('span', { class: 'sr-only' }, q.passed ? ' (passed)' : '')),
+    status,
+    h('span', { class: q.passed ? 'check done' : 'check', 'aria-hidden': 'true' }, icon('check')));
+}
+
 async function main() {
   const slug = new URLSearchParams(location.search).get('s');
   const session = await layout();
@@ -60,7 +74,8 @@ async function main() {
         u.summary ? h('p', { class: 'muted m0' }, u.summary) : null,
         session && u.lessons.length ? h('div', { class: 'row' }, progressBar(u.completedLessons, u.lessons.length),
           h('span', { class: 'small muted' }, `${u.completedLessons}/${u.lessons.length} complete`)) : null),
-      u.lessons.length ? u.lessons.map(lessonRow) : h('div', { class: 'lesson-row muted' }, 'No lessons yet'))));
+      u.lessons.length ? u.lessons.map(lessonRow) : h('div', { class: 'lesson-row muted' }, 'No lessons yet'),
+      u.quiz ? quizRow(u) : null)));
 
   root.replaceChildren(hero, h('div', { class: 'container course' }, nav, units));
 }

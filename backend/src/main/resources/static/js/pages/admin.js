@@ -159,7 +159,13 @@ function unitCard(u, i, count) {
       iconBtn('trash', 'Delete lesson', false, () => {
         if (confirm(`Delete lesson “${l.title}”? Its video and files are deleted too.`)) mutate(`/api/admin/lessons/${l.id}`, 'DELETE');
       }))),
-    h('div', { class: 'foot' }, h('button', { class: 'btn btn-sm', onclick: () => lessonDialog(u.id, null) }, icon('plus'), 'Add lesson')));
+    h('div', { class: 'foot row' },
+      h('button', { class: 'btn btn-sm', onclick: () => lessonDialog(u.id, null) }, icon('plus'), 'Add lesson'),
+      h('span', { class: 'spacer' }),
+      h('span', { class: 'small faint' }, u.questions.length
+        ? `Quiz: ${u.questions.length} question${u.questions.length > 1 ? 's' : ''} · pass ${u.passPercent}%`
+        : 'No quiz yet'),
+      h('button', { class: 'btn btn-sm', onclick: () => quizDialog(u.id) }, icon('quiz'), u.questions.length ? 'Edit quiz' : 'Add quiz')));
 }
 
 function iconBtn(name, label, disabled, onclick) {
@@ -378,6 +384,102 @@ function uploader({ accept, label, withTitle, send, done }) {
     }
   } }, icon('upload'), label);
   return h('div', { class: 'stack' }, h('div', { class: 'row' }, file, title, btn), progress, status);
+}
+
+// ---------------------------------------------------------------- unit quiz
+
+function findUnit(unitId) {
+  return state.skill.units.find((u) => u.id === unitId);
+}
+
+function quizDialog(unitId, editingId = null) {
+  const u = findUnit(unitId);
+  if (!u) return dialog().close();
+  const pass = h('input', { class: 'input input-sm', id: 'q-pass', type: 'number', min: '1', max: '100', value: String(u.passPercent) });
+  const settings = h('div', { class: 'row' },
+    h('label', { for: 'q-pass', class: 'small' }, 'Passing score (%)'), pass,
+    h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => {
+      const passPercent = Number(pass.value);
+      if (!(passPercent >= 1 && passPercent <= 100)) return toast('Passing score must be 1–100', 'error');
+      if (await mutate(`/api/admin/units/${unitId}/quiz`, 'PUT', { passPercent })) toast('Passing score saved');
+    } }, 'Save'));
+
+  const list = u.questions.map((q, i) => (q.id === editingId ? questionEditor(unitId, q) : h('div', { class: 'quiz-admin-q' },
+    h('div', { class: 'grow' },
+      h('div', { class: 'small faint' }, `Question ${i + 1}`),
+      h('div', { class: 'q-text' }, q.prompt),
+      h('div', { class: 'small muted' }, '✓ ', q.options[q.correctIndex], h('span', { class: 'faint' }, ` (of ${q.options.length} answers)`))),
+    iconBtn('up', 'Move question up', i === 0, () => quizMutate(unitId, `/api/admin/quiz/questions/${q.id}/move`, 'POST', { direction: 'up' })),
+    iconBtn('down', 'Move question down', i === u.questions.length - 1, () => quizMutate(unitId, `/api/admin/quiz/questions/${q.id}/move`, 'POST', { direction: 'down' })),
+    iconBtn('edit', 'Edit question', false, () => quizDialog(unitId, q.id)),
+    iconBtn('trash', 'Delete question', false, () => {
+      if (confirm('Delete this question?')) quizMutate(unitId, `/api/admin/quiz/questions/${q.id}`, 'DELETE');
+    }))));
+
+  const adding = editingId === 'new';
+  openDialog(`Unit quiz — ${u.title}`, [
+    h('p', { class: 'muted small' }, 'Learners answer these multiple-choice questions at the end of the unit. Answers are checked on the server, so learners can\u2019t see the right answers until they submit.'),
+    settings,
+    h('hr', { class: 'sep' }),
+    u.questions.length ? h('div', { class: 'stack' }, list) : (adding ? null : h('div', { class: 'empty' }, 'No questions yet.')),
+    adding ? questionEditor(unitId, null)
+      : h('button', { class: 'btn btn-primary section-gap-sm', type: 'button', onclick: () => quizDialog(unitId, 'new') }, icon('plus'), 'Add question'),
+  ], [h('button', { class: 'btn', onclick: () => dialog().close() }, 'Done')]);
+}
+
+async function quizMutate(unitId, path, method, body) {
+  const updated = await mutate(path, method, body);
+  if (updated) quizDialog(unitId);
+  return updated;
+}
+
+function questionEditor(unitId, q) {
+  const prompt = h('textarea', { class: 'input', rows: '3', maxlength: '1000', 'aria-label': 'Question', placeholder: 'e.g. Which keyword creates a constant in Java?', value: q?.prompt || '' });
+  const explanation = h('input', { class: 'input', maxlength: '2000', 'aria-label': 'Explanation', placeholder: 'Why is the right answer right? (optional, shown after submitting)', value: q?.explanation || '' });
+  const group = `correct-${q?.id || 'new'}`;
+  const optionsBox = h('div', { class: 'stack' });
+
+  const addOption = (text = '', checked = false) => {
+    if (optionsBox.children.length >= 6) return toast('A question can have at most 6 answers', 'error');
+    const row = h('div', { class: 'row option-edit' },
+      h('input', { type: 'radio', name: group, checked, 'aria-label': 'Mark as correct answer', title: 'Correct answer' }),
+      h('input', { class: 'input', maxlength: '300', placeholder: `Answer ${optionsBox.children.length + 1}`, value: text, 'aria-label': 'Answer text' }),
+      h('button', { class: 'btn btn-ghost btn-sm icon-btn', type: 'button', 'aria-label': 'Remove answer', onclick: () => {
+        if (optionsBox.children.length <= 2) return toast('A question needs at least 2 answers', 'error');
+        row.remove();
+      } }, icon('close')));
+    optionsBox.append(row);
+  };
+  if (q) q.options.forEach((o, i) => addOption(o, i === q.correctIndex));
+  else { addOption('', true); addOption(); addOption(); }
+
+  const save = async () => {
+    const rows = [...optionsBox.children];
+    const body = {
+      prompt: prompt.value.trim(),
+      options: rows.map((r) => r.querySelector('.input').value.trim()),
+      correctIndex: rows.findIndex((r) => r.querySelector('input[type="radio"]').checked),
+      explanation: explanation.value.trim(),
+    };
+    if (!body.prompt) return toast('Write the question first', 'error');
+    if (body.options.some((o) => !o)) return toast('Fill in every answer or remove the empty ones', 'error');
+    if (body.correctIndex < 0) return toast('Select the correct answer', 'error');
+    const updated = q
+      ? await quizMutate(unitId, `/api/admin/quiz/questions/${q.id}`, 'PUT', body)
+      : await quizMutate(unitId, `/api/admin/units/${unitId}/quiz/questions`, 'POST', body);
+    if (updated) toast(q ? 'Question saved' : 'Question added');
+  };
+
+  return h('div', { class: 'card card-pad stack quiz-editor' },
+    h('h3', { class: 'm0' }, q ? 'Edit question' : 'New question'),
+    prompt,
+    h('div', { class: 'small muted' }, 'Answers — select the correct one'),
+    optionsBox,
+    h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => addOption() }, icon('plus'), 'Add answer'),
+    explanation,
+    h('div', { class: 'row' },
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, q ? 'Save question' : 'Add question'),
+      h('button', { class: 'btn', type: 'button', onclick: () => quizDialog(unitId) }, 'Cancel')));
 }
 
 // ---------------------------------------------------------------- users

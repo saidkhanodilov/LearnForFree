@@ -87,7 +87,7 @@ Open <http://localhost:8080>, sign up with your admin email, confirm it, log in,
 Other useful commands:
 
 ```bash
-./gradlew test           # JUnit tests (security rules, upload policy, Markdown safety, C++ bridge)
+./gradlew test           # JUnit tests, incl. a full run against a real embedded PostgreSQL 17
 ./gradlew buildNative    # just the C++ tool + its tests
 ./gradlew bootJar        # production jar in backend/build/libs/
 ```
@@ -112,7 +112,16 @@ Skill (e.g. "Core Java")            title, slug, summary, Markdown description, 
  └─ Unit (e.g. "Variables & Types") title, summary, order
      └─ Lesson                      VIDEO | ARTICLE | RESOURCES, Markdown notes, video file or YouTube/Vimeo link
          └─ Resource                downloadable files (PDF, slides, code, ZIP, …)
+     └─ Quiz question               multiple choice (2–6 answers, one correct) + optional explanation
 LessonProgress                      which learner completed which lesson, and when
+QuizAttempt                         every quiz submission: score, total, passed
 ```
 
 Skills stay drafts, visible only to admins, until you tick **Published**.
+
+### Unit quizzes
+
+In *Admin → Content*, use **Add quiz** on any unit to write multiple-choice questions and set its
+passing score (70% by default). Learners find the quiz at the end of the unit. Answers are graded
+on the server, and the correct answers are only revealed after a learner submits. Learners can retake a quiz as often
+as they like; the outline shows their best score and a ✓ once they pass.

@@ -24,6 +24,7 @@ import com.learnforfree.security.CurrentUser;
 import com.learnforfree.service.CatalogService;
 import com.learnforfree.service.ProfileService;
 import com.learnforfree.service.ProgressService;
+import com.learnforfree.service.QuizService;
 import com.learnforfree.service.Views;
 
 /** Endpoints for visitors and learners. */
@@ -35,13 +36,15 @@ public class PublicController {
     private final ProgressService progress;
     private final ProfileService profiles;
     private final AppProperties props;
+    private final QuizService quizzes;
 
     public PublicController(CatalogService catalog, ProgressService progress, ProfileService profiles,
-                            AppProperties props) {
+                            AppProperties props, QuizService quizzes) {
         this.catalog = catalog;
         this.progress = progress;
         this.profiles = profiles;
         this.props = props;
+        this.quizzes = quizzes;
     }
 
     /** Public Supabase settings for the browser. The publishable key is designed to be public. */
@@ -74,6 +77,21 @@ public class PublicController {
                                          Authentication auth) {
         progress.setCompleted(id, CurrentUser.from(auth), req.completed());
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/units/{id}/quiz")
+    public Views.QuizView quiz(@PathVariable UUID id, Authentication auth) {
+        return quizzes.quiz(id, CurrentUser.from(auth));
+    }
+
+    /** answers: question id -> chosen option index. Unanswered questions count as wrong. */
+    public record QuizSubmission(@NotNull @Size(max = 200) Map<UUID, Integer> answers) {
+    }
+
+    @PostMapping("/units/{id}/quiz/attempts")
+    public Views.QuizResult submitQuiz(@PathVariable UUID id, @Valid @RequestBody QuizSubmission req,
+                                       Authentication auth) {
+        return quizzes.submit(id, req.answers(), CurrentUser.from(auth));
     }
 
     @GetMapping("/resources/{id}/download")

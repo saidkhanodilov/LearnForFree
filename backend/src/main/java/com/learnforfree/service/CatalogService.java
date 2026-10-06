@@ -37,15 +37,18 @@ public class CatalogService {
     private final ResourceRepository resources;
     private final LessonProgressRepository progress;
     private final StorageClient storage;
+    private final QuizService quizzes;
 
     public CatalogService(SkillRepository skills, UnitRepository units, LessonRepository lessons,
-                          ResourceRepository resources, LessonProgressRepository progress, StorageClient storage) {
+                          ResourceRepository resources, LessonProgressRepository progress, StorageClient storage,
+                          QuizService quizzes) {
         this.skills = skills;
         this.units = units;
         this.lessons = lessons;
         this.resources = resources;
         this.progress = progress;
         this.storage = storage;
+        this.quizzes = quizzes;
     }
 
     CatalogTree tree(boolean includeUnpublished) {
@@ -75,6 +78,7 @@ public class CatalogService {
         List<Views.UnitOutline> unitViews = new ArrayList<>();
         int total = 0, completed = 0;
         UUID next = null;
+        var quizStatus = quizzes.summaries(tree.units(skill.getId()), user);
         for (Unit u : tree.units(skill.getId())) {
             List<Views.LessonItem> items = tree.lessons(u.getId()).stream()
                     .map(l -> CatalogTree.item(l, done)).toList();
@@ -84,7 +88,8 @@ public class CatalogService {
             }
             total += items.size();
             completed += unitDone;
-            unitViews.add(new Views.UnitOutline(u.getId(), u.getTitle(), u.getSummary(), unitDone, items));
+            unitViews.add(new Views.UnitOutline(u.getId(), u.getTitle(), u.getSummary(), unitDone, items,
+                    quizStatus.get(u.getId())));
         }
         return new Views.SkillOutline(skill.getId(), skill.getSlug(), skill.getTitle(), skill.getSummary(),
                 ContentFormat.markdownToHtml(skill.getDescription()), skill.getLevel(), skill.getAccent(),
@@ -115,7 +120,7 @@ public class CatalogService {
                 new Views.SkillRef(skill.getSlug(), skill.getTitle(), skill.getAccent()),
                 new Views.UnitRef(unit.getId(), unit.getTitle(), unitNumber),
                 tree.lessons(unit.getId()).stream().map(l -> CatalogTree.item(l, done)).toList(),
-                prev, next, path.size(), skillDone);
+                prev, next, path.size(), skillDone, quizzes.summaries(List.of(unit), user).get(unit.getId()));
     }
 
     public Views.DownloadLink download(UUID resourceId, CurrentUser user) {

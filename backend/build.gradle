@@ -27,6 +27,9 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    // Real PostgreSQL 17 (same major as Supabase) for integration tests, no Docker needed
+    testImplementation 'io.zonky.test:embedded-postgres:2.2.2'
+    testImplementation platform('io.zonky.test.postgres:embedded-postgres-binaries-bom:17.11.0')
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

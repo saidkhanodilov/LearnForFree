@@ -18,7 +18,27 @@ public final class Views {
     public record LessonItem(UUID id, String title, String kind, Integer durationSeconds, boolean completed) {
     }
 
-    public record UnitOutline(UUID id, String title, String summary, int completedLessons, List<LessonItem> lessons) {
+    public record UnitOutline(UUID id, String title, String summary, int completedLessons, List<LessonItem> lessons,
+                              QuizSummary quiz) {
+    }
+
+    /** A unit's quiz as seen in outlines; {@code bestPercent} is null until the first attempt. */
+    public record QuizSummary(int questionCount, int passPercent, boolean passed, Integer bestPercent) {
+    }
+
+    public record QuizQuestionView(UUID id, String prompt, List<String> options) {
+    }
+
+    public record QuizView(UUID unitId, String unitTitle, int unitNumber, SkillRef skill, int passPercent,
+                           List<QuizQuestionView> questions, QuizSummary status, UUID nextLessonId) {
+    }
+
+    public record QuestionResult(UUID questionId, Integer selectedIndex, int correctIndex, boolean correct,
+                                 String explanation) {
+    }
+
+    public record QuizResult(int score, int total, int percent, int passPercent, boolean passed,
+                             List<QuestionResult> results) {
     }
 
     public record SkillOutline(UUID id, String slug, String title, String summary, String descriptionHtml,
@@ -41,13 +61,15 @@ public final class Views {
     public record LessonView(UUID id, String title, String kind, String bodyHtml, VideoView video,
                              Integer durationSeconds, List<ResourceView> resources, boolean completed,
                              SkillRef skill, UnitRef unit, List<LessonItem> unitLessons, UUID prevLessonId,
-                             UUID nextLessonId, int skillTotalLessons, int skillCompletedLessons) {
+                             UUID nextLessonId, int skillTotalLessons, int skillCompletedLessons,
+                             QuizSummary unitQuiz) {
     }
 
     public record Me(UUID id, String email, String fullName, String role, Instant createdAt) {
     }
 
-    public record Stats(int lessonsCompleted, int skillsStarted, int skillsCompleted, int minutesLearned) {
+    public record Stats(int lessonsCompleted, int skillsStarted, int skillsCompleted, int minutesLearned,
+                        int quizzesPassed) {
     }
 
     public record ContinueItem(String slug, String title, String accent, int completedLessons, int totalLessons,

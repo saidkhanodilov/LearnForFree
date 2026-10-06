@@ -11,7 +11,10 @@ function sidebar(l) {
       href: `/lesson?id=${x.id}`,
       'aria-current': x.id === l.id ? 'page' : null,
       'data-lesson': x.id,
-    }, h('span', { class: x.completed ? 'check done' : 'check', 'aria-hidden': 'true' }, icon('check')), x.title))));
+    }, h('span', { class: x.completed ? 'check done' : 'check', 'aria-hidden': 'true' }, icon('check')), x.title)),
+    l.unitQuiz ? h('a', { class: 'quiz-link', href: `/quiz?unit=${l.unit.id}` },
+      h('span', { class: l.unitQuiz.passed ? 'check done' : 'check', 'aria-hidden': 'true' }, icon('check')),
+      h('strong', {}, 'Unit quiz')) : null));
 }
 
 function player(video) {
@@ -74,6 +77,11 @@ function renderCompleteButton() {
   btn.replaceChildren(icon('check'), lesson.completed ? 'Completed — undo' : 'Mark as complete');
 }
 
+function isLastInUnit() {
+  const list = lesson.unitLessons;
+  return list.length > 0 && list[list.length - 1].id === lesson.id;
+}
+
 async function main() {
   await requireUser();
   layout();
@@ -101,7 +109,9 @@ async function main() {
       completeBtn,
       h('span', { class: 'spacer' }),
       lesson.prevLessonId ? h('a', { class: 'btn', href: `/lesson?id=${lesson.prevLessonId}` }, icon('back'), 'Previous') : null,
-      lesson.nextLessonId
+      isLastInUnit() && lesson.unitQuiz && !lesson.unitQuiz.passed
+        ? h('a', { class: 'btn btn-primary', href: `/quiz?unit=${lesson.unit.id}` }, icon('quiz'), 'Take the unit quiz')
+        : lesson.nextLessonId
         ? h('a', { class: 'btn btn-primary', href: `/lesson?id=${lesson.nextLessonId}` }, 'Next lesson', icon('next'))
         : h('a', { class: 'btn', href: `/skill?s=${encodeURIComponent(lesson.skill.slug)}` }, 'Back to skill'))));
 

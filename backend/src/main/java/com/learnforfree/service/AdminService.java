@@ -20,12 +20,14 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.learnforfree.domain.Lesson;
 import com.learnforfree.domain.Profile;
+import com.learnforfree.domain.QuizQuestion;
 import com.learnforfree.domain.Resource;
 import com.learnforfree.domain.Skill;
 import com.learnforfree.domain.Unit;
 import com.learnforfree.repo.LessonProgressRepository;
 import com.learnforfree.repo.LessonRepository;
 import com.learnforfree.repo.ProfileRepository;
+import com.learnforfree.repo.QuizQuestionRepository;
 import com.learnforfree.repo.ResourceRepository;
 import com.learnforfree.repo.SkillRepository;
 import com.learnforfree.repo.UnitRepository;
@@ -52,10 +54,12 @@ public class AdminService {
     private final LessonProgressRepository progress;
     private final StorageClient storage;
     private final NativeInspector inspector;
+    private final QuizQuestionRepository questions;
 
     public AdminService(SkillRepository skills, UnitRepository units, LessonRepository lessons,
                         ResourceRepository resources, ProfileRepository profiles,
-                        LessonProgressRepository progress, StorageClient storage, NativeInspector inspector) {
+                        LessonProgressRepository progress, StorageClient storage, NativeInspector inspector,
+                        QuizQuestionRepository questions) {
         this.skills = skills;
         this.units = units;
         this.lessons = lessons;
@@ -64,6 +68,7 @@ public class AdminService {
         this.progress = progress;
         this.storage = storage;
         this.inspector = inspector;
+        this.questions = questions;
     }
 
     // ---- overview & users --------------------------------------------------
@@ -117,9 +122,17 @@ public class AdminService {
                 files.computeIfAbsent(r.getLessonId(), k -> new ArrayList<>()).add(CatalogService.resourceView(r));
             }
         }
+        Map<UUID, List<AdminViews.AdminQuestion>> quiz = new HashMap<>();
+        if (!unitList.isEmpty()) {
+            for (QuizQuestion q : questions.findByUnitIdInOrderByPositionAsc(unitList.stream().map(Unit::getId).toList())) {
+                quiz.computeIfAbsent(q.getUnitId(), k -> new ArrayList<>()).add(new AdminViews.AdminQuestion(
+                        q.getId(), q.getPrompt(), q.getOptions(), q.getCorrectIndex(), q.getExplanation()));
+            }
+        }
         List<AdminUnit> unitViews = unitList.stream().map(u -> new AdminUnit(u.getId(), u.getTitle(), u.getSummary(),
                 lessonList.stream().filter(l -> l.getUnitId().equals(u.getId()))
-                        .map(l -> adminLesson(l, files.getOrDefault(l.getId(), List.of()))).toList()))
+                        .map(l -> adminLesson(l, files.getOrDefault(l.getId(), List.of()))).toList(),
+                u.getPassPercent(), quiz.getOrDefault(u.getId(), List.of())))
                 .toList();
         return new AdminSkill(s.getId(), s.getSlug(), s.getTitle(), s.getSummary(), s.getDescription(), s.getLevel(),
                 s.getAccent(), s.isPublished(), s.getUpdatedAt(), unitViews);
@@ -248,6 +261,58 @@ public class AdminService {
             Integer minutes = req.durationMinutes();
             l.setDurationSeconds(minutes == null || minutes <= 0 ? null : Math.min(minutes, 1440) * 60);
         }
+    }
+
+    // ---- unit quizzes -------------------------------------------------------
+
+    public AdminSkill updateQuizSettings(UUID unitId, AdminViews.QuizSettingsRequest req) {
+        Unit u = findUnit(unitId);
+        u.setPassPercent(req.passPercent());
+        return skill(u.getSkillId());
+    }
+
+    public AdminSkill createQuestion(UUID unitId, AdminViews.QuestionRequest req) {
+        Unit u = findUnit(unitId);
+        QuizQuestion q = new QuizQuestion(unitId);
+        apply(q, req);
+        q.setPosition(questions.maxPosition(unitId) + 1);
+        questions.save(q);
+        return skill(u.getSkillId());
+    }
+
+    public AdminSkill updateQuestion(UUID id, AdminViews.QuestionRequest req) {
+        QuizQuestion q = findQuestion(id);
+        apply(q, req);
+        return skill(findUnit(q.getUnitId()).getSkillId());
+    }
+
+    public AdminSkill deleteQuestion(UUID id) {
+        QuizQuestion q = findQuestion(id);
+        questions.delete(q);
+        return skill(findUnit(q.getUnitId()).getSkillId());
+    }
+
+    public AdminSkill moveQuestion(UUID id, String direction) {
+        QuizQuestion q = findQuestion(id);
+        swap(questions.findByUnitIdOrderByPositionAsc(q.getUnitId()), q, direction,
+                QuizQuestion::getPosition, QuizQuestion::setPosition);
+        return skill(findUnit(q.getUnitId()).getSkillId());
+    }
+
+    private static void apply(QuizQuestion q, AdminViews.QuestionRequest req) {
+        List<String> options = req.options().stream().map(String::strip).toList();
+        if (req.correctIndex() >= options.size()) throw ApiException.badRequest("Pick which answer is correct");
+        if (options.stream().distinct().count() != options.size()) {
+            throw ApiException.badRequest("Each answer must be different");
+        }
+        q.setPrompt(req.prompt().strip());
+        q.setOptions(options);
+        q.setCorrectIndex(req.correctIndex());
+        q.setExplanation(Objects.requireNonNullElse(req.explanation(), "").strip());
+    }
+
+    private QuizQuestion findQuestion(UUID id) {
+        return questions.findById(id).orElseThrow(() -> ApiException.notFound("Question"));
     }
 
     // ---- uploads -----------------------------------------------------------

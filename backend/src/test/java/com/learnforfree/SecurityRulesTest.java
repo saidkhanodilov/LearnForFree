@@ -30,6 +30,7 @@ import com.learnforfree.service.AdminViews;
 import com.learnforfree.service.CatalogService;
 import com.learnforfree.service.ProfileService;
 import com.learnforfree.service.ProgressService;
+import com.learnforfree.service.QuizService;
 import com.learnforfree.web.AdminController;
 import com.learnforfree.web.PublicController;
 
@@ -54,6 +55,7 @@ class SecurityRulesTest {
     @MockitoBean ProgressService progress;
     @MockitoBean ProfileService profiles;
     @MockitoBean AdminService admin;
+    @MockitoBean QuizService quizzes;
     @MockitoBean ProfileAuthenticationConverter converter;
 
     private static final String USER = UUID.randomUUID().toString();
@@ -69,6 +71,10 @@ class SecurityRulesTest {
     void lessonsAndDashboardRequireSignIn() throws Exception {
         mvc.perform(get("/api/me/dashboard")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/lessons/" + UUID.randomUUID())).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/units/" + UUID.randomUUID() + "/quiz")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/units/" + UUID.randomUUID() + "/quiz/attempts")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"answers\":{}}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -48,6 +48,7 @@ async function main() {
       stat(d.stats.lessonsCompleted, 'Lessons completed'),
       stat(d.stats.skillsStarted, 'Skills in progress'),
       stat(d.stats.skillsCompleted, 'Skills completed'),
+      stat(d.stats.quizzesPassed, 'Unit quizzes passed'),
       stat(d.stats.minutesLearned, 'Minutes of video watched')),
   ];
 

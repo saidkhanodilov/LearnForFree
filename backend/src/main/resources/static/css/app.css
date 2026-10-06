@@ -425,3 +425,39 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 24px 0; }
     color: color-mix(in srgb, var(--skill, var(--accent)) 50%, #fff);
   }
 }
+
+/* ---------- unit quiz ---------- */
+
+.quiz { padding-top: 40px; }
+.quiz-head { margin-bottom: 24px; }
+.quiz-head .crumbs { font-size: .88rem; color: var(--muted); margin-bottom: 10px; }
+.quiz-head .badge svg { width: 12px; height: 12px; }
+.quiz-q { margin-left: 0; margin-right: 0; padding: 22px 24px; min-width: 0; }
+.quiz-q .q-num { font-size: .78rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.quiz-q .q-prompt { font-size: 1.08rem; font-weight: 550; margin: 6px 0 16px; white-space: pre-wrap; }
+.quiz-q.is-correct { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.quiz-q.is-wrong { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.options { display: flex; flex-direction: column; gap: 8px; }
+.option { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
+.option:hover { background: var(--surface-2); }
+.option input { width: 18px; height: 18px; accent-color: var(--skill, var(--accent)); flex: none; margin: 0; }
+.option:has(input:checked) { border-color: var(--skill, var(--accent)); background: color-mix(in srgb, var(--skill, var(--accent)) 8%, transparent); }
+.option:has(input:disabled) { cursor: default; }
+.option.correct { border-color: var(--accent); background: var(--accent-soft); }
+.option.wrong { border-color: var(--danger); background: var(--danger-soft); }
+.q-feedback { margin-top: 14px; font-size: .93rem; color: var(--muted); }
+.quiz-result { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.quiz-result .score { font-size: 2.4rem; font-weight: 700; letter-spacing: -.03em; min-width: 96px; }
+.quiz-result.passed { border-color: var(--accent); background: var(--accent-soft); }
+.quiz-result.passed .score { color: var(--accent); }
+.quiz-result.failed .score { color: var(--danger); }
+.quiz-result h2 { margin-bottom: 4px; }
+.quiz-row .kind { background: color-mix(in srgb, var(--skill, var(--accent)) 14%, transparent); color: var(--skill, var(--accent)); }
+.lesson-side .quiz-link { margin-top: 6px; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; padding-top: 12px; }
+.quiz-admin-q { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.quiz-admin-q .q-text { font-weight: 550; white-space: pre-wrap; }
+.quiz-editor { background: var(--surface-2); margin-top: 12px; }
+.option-edit { flex-wrap: nowrap; }
+.option-edit input[type="radio"] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.option-edit .input { flex: 1; }
+.admin-unit .foot.row { flex-wrap: wrap; }

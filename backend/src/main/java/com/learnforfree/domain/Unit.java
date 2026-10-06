@@ -30,6 +30,10 @@ public class Unit {
     @Column(nullable = false)
     private int position;
 
+    /** Minimum quiz score, in percent, needed to pass this unit's quiz. */
+    @Column(name = "pass_percent", nullable = false)
+    private int passPercent = 70;
+
     protected Unit() {
     }
 
@@ -45,4 +49,6 @@ public class Unit {
     public void setSummary(String summary) { this.summary = summary; }
     public int getPosition() { return position; }
     public void setPosition(int position) { this.position = position; }
+    public int getPassPercent() { return passPercent; }
+    public void setPassPercent(int passPercent) { this.passPercent = passPercent; }
 }

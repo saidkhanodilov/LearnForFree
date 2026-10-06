@@ -23,11 +23,14 @@ public class ProgressService {
     private final LessonProgressRepository progress;
     private final CatalogService catalog;
     private final ProfileService profiles;
+    private final QuizService quizzes;
 
-    public ProgressService(LessonProgressRepository progress, CatalogService catalog, ProfileService profiles) {
+    public ProgressService(LessonProgressRepository progress, CatalogService catalog, ProfileService profiles,
+                           QuizService quizzes) {
         this.progress = progress;
         this.catalog = catalog;
         this.profiles = profiles;
+        this.quizzes = quizzes;
     }
 
     @Transactional
@@ -83,7 +86,8 @@ public class ProgressService {
 
         return new Views.Dashboard(
                 new Views.Me(p.getId(), p.getEmail(), p.getFullName(), p.getRole(), p.getCreatedAt()),
-                new Views.Stats(done.size(), continuing.size(), skillsCompleted, Math.round(seconds / 60f)),
+                new Views.Stats(done.size(), continuing.size(), skillsCompleted, Math.round(seconds / 60f),
+                        quizzes.passedCount(user.id())),
                 continuing, recent, explore.stream().limit(6).toList());
     }
 }

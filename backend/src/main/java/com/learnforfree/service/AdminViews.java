@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -41,6 +43,17 @@ public final class AdminViews {
             Integer durationMinutes) {
     }
 
+    public record QuestionRequest(
+            @NotBlank @Size(max = 1000) String prompt,
+            @NotNull @Size(min = 2, max = 6, message = "must have between 2 and 6 answers")
+            List<@NotBlank(message = "must not be empty") @Size(max = 300) String> options,
+            @NotNull @Min(0) @Max(5) Integer correctIndex,
+            @Size(max = 2000) String explanation) {
+    }
+
+    public record QuizSettingsRequest(@NotNull @Min(1) @Max(100) Integer passPercent) {
+    }
+
     public record RoleRequest(@NotBlank @Pattern(regexp = "student|admin") String role) {
     }
 
@@ -54,7 +67,11 @@ public final class AdminViews {
                               List<Views.ResourceView> resources) {
     }
 
-    public record AdminUnit(UUID id, String title, String summary, List<AdminLesson> lessons) {
+    public record AdminQuestion(UUID id, String prompt, List<String> options, int correctIndex, String explanation) {
+    }
+
+    public record AdminUnit(UUID id, String title, String summary, List<AdminLesson> lessons, int passPercent,
+                            List<AdminQuestion> questions) {
     }
 
     public record AdminSkill(UUID id, String slug, String title, String summary, String description, String level,

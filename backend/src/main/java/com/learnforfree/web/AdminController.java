@@ -109,6 +109,33 @@ public class AdminController {
         return admin.moveUnit(id, req.direction());
     }
 
+    // unit quizzes
+
+    @PutMapping("/units/{id}/quiz")
+    public AdminSkill quizSettings(@PathVariable UUID id, @Valid @RequestBody AdminViews.QuizSettingsRequest req) {
+        return admin.updateQuizSettings(id, req);
+    }
+
+    @PostMapping("/units/{id}/quiz/questions")
+    public AdminSkill createQuestion(@PathVariable UUID id, @Valid @RequestBody AdminViews.QuestionRequest req) {
+        return admin.createQuestion(id, req);
+    }
+
+    @PutMapping("/quiz/questions/{id}")
+    public AdminSkill updateQuestion(@PathVariable UUID id, @Valid @RequestBody AdminViews.QuestionRequest req) {
+        return admin.updateQuestion(id, req);
+    }
+
+    @DeleteMapping("/quiz/questions/{id}")
+    public AdminSkill deleteQuestion(@PathVariable UUID id) {
+        return admin.deleteQuestion(id);
+    }
+
+    @PostMapping("/quiz/questions/{id}/move")
+    public AdminSkill moveQuestion(@PathVariable UUID id, @Valid @RequestBody AdminViews.MoveRequest req) {
+        return admin.moveQuestion(id, req.direction());
+    }
+
     // lessons
 
     @PostMapping("/units/{id}/lessons")
