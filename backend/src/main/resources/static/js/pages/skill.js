@@ -1,4 +1,4 @@
-import { api, h, layout, $, progressBar, percent, formatDuration, kindIcon, icon } from '../core.js';
+import { api, h, layout, $, progressBar, percent, formatDuration, kindIcon, icon, ring } from '../core.js';
 
 function lessonRow(l) {
   return h('a', { class: 'lesson-row', href: `/lesson?id=${l.id}` },
@@ -44,7 +44,7 @@ async function main() {
     : s.nextLessonId
       ? h('a', { class: 'btn btn-primary btn-lg', href: `/lesson?id=${s.nextLessonId}` },
         s.completedLessons ? 'Continue learning' : 'Start the first lesson', icon('next'))
-      : s.totalLessons ? h('span', { class: 'badge badge-accent' }, 'Skill completed 🎉') : null;
+      : s.totalLessons ? h('span', { class: 'badge badge-accent' }, 'Course completed') : null;
 
   const hero = h('section', { class: 'skill-hero' }, h('div', { class: 'container' },
     h('div', { class: 'crumbs' }, h('a', { href: '/#skills' }, 'Skills'), ' / ', s.title),
@@ -53,9 +53,11 @@ async function main() {
     h('p', { class: 'muted lead-sm' }, s.summary),
     h('div', { class: 'mastery' },
       cta,
-      session && s.totalLessons ? h('div', { class: 'grow-sm' },
-        h('div', { class: 'small muted' }, `${s.completedLessons} of ${s.totalLessons} lessons · ${pct}% mastered`),
-        progressBar(s.completedLessons, s.totalLessons)) : null,
+      session && s.totalLessons ? h('div', { class: 'row' },
+        ring(pct, `${pct}%`, { onBrand: true }),
+        h('div', { class: 'grow-sm' },
+          h('div', { class: 'small' }, `${s.completedLessons} of ${s.totalLessons} lessons completed`),
+          h('div', { class: 'small' }, 'One lesson at a time.'))) : null,
       h('span', { class: 'badge' }, s.level))));
 
   const nav = h('aside', { class: 'course-nav' },

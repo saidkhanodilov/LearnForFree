@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "lff")
-public record AppProperties(Supabase supabase, String adminEmails, Native nativeTool) {
+public record AppProperties(Supabase supabase, String adminEmails, Native nativeTool, Push push) {
 
     public record Supabase(String url, String publishableKey, String secretKey, String jwtSecret,
                            String storageBucket) {
@@ -24,6 +24,22 @@ public record AppProperties(Supabase supabase, String adminEmails, Native native
     }
 
     public record Native(String inspectorPath) {
+    }
+
+    /**
+     * VAPID keys identify this site to the browser push services. Generate them once
+     * (see the README) and keep the private key secret. Without all three values,
+     * reminders are switched off.
+     */
+    public record Push(String vapidPublicKey, String vapidPrivateKey, String subject) {
+
+        public boolean enabled() {
+            return notBlank(vapidPublicKey) && notBlank(vapidPrivateKey) && notBlank(subject);
+        }
+
+        private static boolean notBlank(String s) {
+            return s != null && !s.isBlank();
+        }
     }
 
     /** Emails that are promoted to admin automatically when they sign in. */

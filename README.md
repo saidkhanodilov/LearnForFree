@@ -31,7 +31,9 @@ LearnForFree/
 - Passwords are handled only by Supabase Auth (bcrypt). The Java API never sees them.
 - The `lff` schema is not exposed through Supabase's public REST API. Row-level security is on with no policies as a second line of defence.
 - Admin endpoints require `ROLE_ADMIN`, which is loaded from the database on every request.
-- Strict Content-Security-Policy (no inline scripts), `X-Frame-Options: DENY`, `nosniff` and a referrer policy are set.
+- Strict Content-Security-Policy (no inline scripts; fonts and styles only from this site), `X-Frame-Options: DENY`, `nosniff` and a referrer policy are set.
+- API responses are sent with `Cache-Control: no-store`, so learner data is never kept by a browser or a shared cache.
+- Fonts are self-hosted, so visitors' requests never reach a third-party host.
 - Markdown is rendered on the server with raw HTML escaped and `javascript:` links stripped.
 - Uploads are checked by content, not by name. Renamed executables and mismatched extensions are rejected, and text files are stored as `text/plain`.
 - Video embeds are limited to YouTube (privacy-enhanced `youtube-nocookie`) and Vimeo.
@@ -127,6 +129,49 @@ In *Admin → Content*, use **Add quiz** on any unit to write multiple-choice qu
 passing score (70% by default). Learners find the quiz at the end of the unit. Answers are graded
 on the server, and the correct answers are only revealed after a learner submits. Learners can retake a quiz as often
 as they like; the outline shows their best score and a ✓ once they pass.
+
+## Scaling and caching
+
+- **Course catalogue cache.** Learner pages read the whole published catalogue, so it is kept in memory as one snapshot (`CatalogCache`). An admin change drops the snapshot as soon as its transaction commits, so learners see edits on the next request. Every catalogue entity (`Skill`, `Unit`, `Lesson`) carries a JPA listener, so new write paths are covered automatically.
+- **TTL.** A cached snapshot is also refreshed after `LFF_CATALOG_CACHE_TTL` (ISO-8601, default `PT1M`). This is only a backstop for *other* app instances, which cannot see a change made on this one. Keep it short when running several instances.
+- **Indexes.** Migration `V3` indexes the public catalogue query and the dashboard's progress history. It is additive, so it is safe on a live database.
+- **Admin dashboard** counts run in the database. The learner list is paged and searchable, so the page stays fast with thousands of learners.
+- **Static files** are sent with `Cache-Control: no-cache`. Browsers keep a copy but revalidate it, so a deploy takes effect at once and unchanged files cost a `304` instead of a download.
+- **Next steps for very large catalogues:** server-side pagination of `/api/skills`, and CDN caching of the static site.
+
+## Daily reminders (phones and computers)
+
+Learners get one gentle reminder a day, at a time they choose, but only if they have not learned anything yet that day. It is sent with Web Push, so it works like an app notification on Android and desktop browsers, and on iPhone and iPad once LearnForFree is added to the Home Screen.
+
+**Set it up once per environment:**
+
+1. Generate a key pair (keep the private key secret):
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+2. Add these to `.env` locally, and to your host's environment variables in production:
+
+   ```
+   LFF_VAPID_PUBLIC_KEY=<public key>
+   LFF_VAPID_PRIVATE_KEY=<private key>
+   LFF_VAPID_SUBJECT=mailto:you@example.com
+   ```
+
+3. Serve the site over HTTPS in production. Browsers only allow push on secure pages.
+
+Without all three values, reminders stay off and the rest of the app works as normal. The reminder check runs every 5 minutes (`LFF_REMINDER_CHECK_EVERY`, default `PT5M`). Each learner gets at most one reminder per local day, and the day is claimed in the database so several app instances never send duplicates.
+
+Streaks, XP and "today" are computed in each learner's own time zone, which the browser reports.
+
+## Design system
+
+The look is defined by tokens at the top of `backend/src/main/resources/static/css/app.css`: colours for light and dark mode, a 4px spacing scale, radii, shadows and motion. The brand is indigo, violet and pink, with flame orange for streaks and amber for XP. Typography is Plus Jakarta Sans, self-hosted from `static/fonts/`.
+
+Components are plain classes, such as `.btn-primary` (the 3D button), `.today` (the daily goal card), `.ring` (progress ring), `.chip-stat` (streak and XP), `.tabbar` (the phone bottom navigation), `.console` (the admin layout), `.kpi` and `.bars`. The pages stay framework-free, with no build step.
+
+Accessibility: text contrast meets WCAG AA and form borders reach 3:1. Every page has a "Skip to content" link. The menus close on Escape. Focus rings are kept in forced-colours mode, and motion is removed for users who prefer reduced motion.
 
 ## License
 

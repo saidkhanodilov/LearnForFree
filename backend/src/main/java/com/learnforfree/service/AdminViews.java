@@ -1,6 +1,7 @@
 package com.learnforfree.service;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -83,6 +84,14 @@ public final class AdminViews {
     }
 
     public record Overview(long learners, long admins, long skills, long publishedSkills, long lessons,
-                           long completions, boolean uploadsEnabled) {
+                           long completions, long activeLearners7d, long quizAttempts, long quizPasses,
+                           List<DayCount> completionsByDay, boolean uploadsEnabled) {
+    }
+
+    /** Completions on one UTC day. */
+    public record DayCount(LocalDate day, long count) {
+    }
+
+    public record UserPage(List<AdminUser> items, long total, int page, int size) {
     }
 }

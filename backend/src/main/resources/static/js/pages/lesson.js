@@ -1,4 +1,6 @@
-import { api, h, layout, requireUser, $, formatBytes, formatDuration, icon, toast } from '../core.js';
+import {
+  api, h, layout, requireUser, $, formatBytes, formatDuration, icon, toast, celebrate, refreshSummary, XP,
+} from '../core.js';
 
 let lesson;
 
@@ -55,26 +57,49 @@ async function download(file, btn) {
 }
 
 async function setCompleted(completed) {
-  const btn = $('#complete');
-  btn.disabled = true;
+  const buttons = [$('#complete'), $('#complete-dock')].filter(Boolean);
+  buttons.forEach((b) => { b.disabled = true; });
   try {
     await api(`/api/lessons/${lesson.id}/completion`, { method: 'PUT', body: { completed } });
     lesson.completed = completed;
-    renderCompleteButton();
+    renderCompleteButtons();
     const mark = document.querySelector(`[data-lesson="${lesson.id}"] .check`);
     if (mark) mark.className = completed ? 'check done' : 'check';
-    if (completed) toast(lesson.nextLessonId ? 'Lesson complete — on to the next one!' : 'Lesson complete! 🎉');
+    if (completed) {
+      celebrate('', XP.lesson);
+      toast(lesson.nextLessonId ? 'Lesson complete. On to the next one!' : 'Lesson complete. Well done!');
+      await refreshSummary();
+    }
   } catch (e) {
     toast(e.message, 'error');
   } finally {
-    btn.disabled = false;
+    buttons.forEach((b) => { b.disabled = false; });
   }
 }
 
-function renderCompleteButton() {
-  const btn = $('#complete');
-  btn.className = lesson.completed ? 'btn' : 'btn btn-primary';
-  btn.replaceChildren(icon('check'), lesson.completed ? 'Completed — undo' : 'Mark as complete');
+function completeLabel() {
+  return lesson.completed ? 'Completed. Undo' : 'Mark as complete';
+}
+
+function renderCompleteButtons() {
+  for (const id of ['#complete', '#complete-dock']) {
+    const btn = $(id);
+    if (!btn) continue;
+    btn.className = lesson.completed ? 'btn' : 'btn btn-success';
+    // The phone dock has less room, so it uses a shorter label.
+    const label = id === '#complete-dock' ? (lesson.completed ? 'Undo' : 'Mark complete') : completeLabel();
+    btn.replaceChildren(icon('check'), label);
+  }
+}
+
+function nextAction() {
+  if (isLastInUnit() && lesson.unitQuiz && !lesson.unitQuiz.passed) {
+    return h('a', { class: 'btn btn-primary', href: `/quiz?unit=${lesson.unit.id}` }, icon('quiz'), 'Take the unit quiz');
+  }
+  if (lesson.nextLessonId) {
+    return h('a', { class: 'btn btn-primary', href: `/lesson?id=${lesson.nextLessonId}` }, 'Next lesson', icon('next'));
+  }
+  return h('a', { class: 'btn', href: `/skill?s=${encodeURIComponent(lesson.skill.slug)}` }, 'Back to course');
 }
 
 function isLastInUnit() {
@@ -84,7 +109,7 @@ function isLastInUnit() {
 
 async function main() {
   await requireUser();
-  layout();
+  await layout();
   const id = new URLSearchParams(location.search).get('id');
   const root = $('#content');
   try {
@@ -98,6 +123,7 @@ async function main() {
   root.style.setProperty('--skill', lesson.skill.accent);
 
   const completeBtn = h('button', { class: 'btn', id: 'complete', onclick: () => setCompleted(!lesson.completed) });
+  const dockBtn = h('button', { class: 'btn', id: 'complete-dock', onclick: () => setCompleted(!lesson.completed) });
   const main = h('div', { class: 'lesson-main' }, h('div', { class: 'inner' },
     h('div', { class: 'crumbs' }, `${lesson.skill.title} · Unit ${lesson.unit.number}`),
     h('h1', {}, lesson.title),
@@ -109,14 +135,15 @@ async function main() {
       completeBtn,
       h('span', { class: 'spacer' }),
       lesson.prevLessonId ? h('a', { class: 'btn', href: `/lesson?id=${lesson.prevLessonId}` }, icon('back'), 'Previous') : null,
-      isLastInUnit() && lesson.unitQuiz && !lesson.unitQuiz.passed
-        ? h('a', { class: 'btn btn-primary', href: `/quiz?unit=${lesson.unit.id}` }, icon('quiz'), 'Take the unit quiz')
-        : lesson.nextLessonId
-        ? h('a', { class: 'btn btn-primary', href: `/lesson?id=${lesson.nextLessonId}` }, 'Next lesson', icon('next'))
-        : h('a', { class: 'btn', href: `/skill?s=${encodeURIComponent(lesson.skill.slug)}` }, 'Back to skill'))));
+      nextAction())));
 
-  root.replaceChildren(h('div', { class: 'lesson-layout' }, sidebar(lesson), main));
-  renderCompleteButton();
+  // On phones the main actions move into a dock above the tab bar, so they are always in reach.
+  const dock = h('div', { class: 'lesson-dock', role: 'region', 'aria-label': 'Lesson actions' },
+    dockBtn,
+    nextAction());
+
+  root.replaceChildren(h('div', { class: 'lesson-layout' }, sidebar(lesson), main), dock);
+  renderCompleteButtons();
 }
 
 main();

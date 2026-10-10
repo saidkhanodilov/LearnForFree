@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -14,6 +15,7 @@ import jakarta.persistence.Table;
 /** A course, e.g. "Core Java". Contains ordered units. */
 @Entity
 @Table(name = "skills")
+@EntityListeners(CatalogChangeListener.class)
 public class Skill {
 
     @Id

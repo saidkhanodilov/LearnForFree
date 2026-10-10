@@ -2,37 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admin — LearnForFree</title>
-  <meta name="description" content="Admin area.">
-  <meta name="theme-color" content="#1F6F50">
+  <meta name="description" content="Manage courses, learners and activity.">
+  <meta name="theme-color" content="#4F46E5">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/app.css">
   <script src="/vendor/supabase-2.117.2.js" defer></script>
   <script type="module" src="/js/pages/admin.js"></script>
 </head>
 <body>
   <header id="site-header" class="site-header"></header>
-  <main>
-    <div class="container">
-      <div class="page-head">
-        <h1>Admin</h1>
-        <p class="muted">Create skills, upload lessons and look after your learners.</p>
+  <div class="console">
+    <aside class="console-nav" aria-label="Admin sections">
+      <div class="group">Manage</div>
+      <button type="button" data-section="overview" aria-current="page">Overview</button>
+      <button type="button" data-section="courses">Courses</button>
+      <button type="button" data-section="learners">Learners</button>
+      <div class="foot">Changes go live as soon as you save them.</div>
+    </aside>
+    <main class="console-main" id="main-content">
+      <div class="console-head">
+        <div>
+          <h1 id="console-title">Overview</h1>
+          <p class="muted small" id="console-sub">How learners are doing, at a glance.</p>
+        </div>
       </div>
-      <div class="tabs" role="tablist">
-        <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
-        <button role="tab" data-tab="content" aria-selected="false">Content</button>
-        <button role="tab" data-tab="users" aria-selected="false">Learners</button>
-      </div>
-      <section id="tab-overview"></section>
-      <section id="tab-content" class="hidden"></section>
-      <section id="tab-users" class="hidden"></section>
-    </div>
-    <dialog class="modal" id="lesson-dialog"></dialog>
-  </main>
+      <section id="section-overview" aria-labelledby="console-title"></section>
+      <section id="section-courses" hidden aria-labelledby="console-title"></section>
+      <section id="section-learners" hidden aria-labelledby="console-title"></section>
+    </main>
+  </div>
+  <dialog class="modal" id="lesson-dialog"></dialog>
   <footer id="site-footer"></footer>
 </body>
 </html>

@@ -15,6 +15,8 @@ public interface SkillRepository extends JpaRepository<Skill, UUID> {
 
     boolean existsBySlug(String slug);
 
+    long countByPublishedTrue();
+
     List<Skill> findAllByOrderByPositionAscCreatedAtAsc();
 
     List<Skill> findAllByPublishedTrueOrderByPositionAscCreatedAtAsc();

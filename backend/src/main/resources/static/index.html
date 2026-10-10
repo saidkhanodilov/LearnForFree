@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>LearnForFree — learn real skills, free</title>
-  <meta name="description" content="Structured, free courses in programming and more. Learn unit by unit and track your mastery.">
-  <meta name="theme-color" content="#1F6F50">
+  <meta name="description" content="Structured, free courses in programming and more. Learn a little every day, build a streak and get a gentle reminder on your phone.">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LearnForFree">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/app.css">
   <script src="/vendor/supabase-2.117.2.js" defer></script>
   <script type="module" src="/js/pages/home.js"></script>
@@ -18,14 +19,34 @@
   <header id="site-header" class="site-header"></header>
   <main>
     <section class="hero">
-      <div class="container">
-        <span class="eyebrow">100% free · no ads · no paywalls</span>
-        <h1>Learn real skills, <em>one step</em> at a time.</h1>
-        <p class="lead">Clear, structured courses broken into short units and lessons. Watch, read, practise — and watch your mastery grow.</p>
-        <div class="row" id="hero-cta">
-          <a class="btn btn-primary btn-lg" href="/signup">Start learning — it's free</a>
-          <a class="btn btn-lg" href="#skills">Browse skills</a>
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Free forever · no ads · no paywalls</span>
+          <h1>Learn real skills, <span class="gradient-text">one day at a time.</span></h1>
+          <p class="lead">Short lessons, clear units and a quiz at the end of each one. Build a learning streak, earn XP and get a gentle reminder on your phone.</p>
+          <div class="row" id="hero-cta">
+            <a class="btn btn-primary btn-lg" href="/signup">Start learning free</a>
+            <a class="btn btn-lg" href="#skills">Browse courses</a>
+          </div>
+          <ul class="hero-points">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free for everyone, always</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Daily streaks and XP to keep you going</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>A reminder on your phone, if you want one</li>
+          </ul>
         </div>
+        <aside class="card path-preview" id="path-preview" aria-labelledby="path-title" hidden>
+          <span class="badge badge-accent">A course path</span>
+          <h2 class="path-title" id="path-title"></h2>
+          <ol class="path-list" id="path-list"></ol>
+          <a class="more" id="path-more" href="#skills"></a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="why-title">
+      <div class="container">
+        <div class="section-head"><h2 id="why-title">Built to keep you coming back</h2></div>
+        <div class="features" id="features"></div>
       </div>
     </section>
 
@@ -33,9 +54,16 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2>Skills you can learn</h2>
-            <p class="muted">Every course is organised into units and bite-sized lessons.</p>
+            <h2>Courses you can start today</h2>
+            <p class="muted">Every course is split into units and lessons, with a quiz at the end of each unit.</p>
           </div>
+        </div>
+        <div class="toolbar" id="skill-toolbar" role="search">
+          <div class="search-wrap">
+            <label class="sr-only" for="skill-search">Search courses</label>
+            <input class="input" id="skill-search" type="search" placeholder="Search courses" autocomplete="off">
+          </div>
+          <div class="chips" id="level-chips" role="group" aria-label="Filter by level"></div>
         </div>
         <div class="grid" id="skill-grid" aria-busy="true">
           <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
@@ -47,9 +75,9 @@
       <div class="container">
         <div class="section-head"><h2>How it works</h2></div>
         <div class="steps">
-          <div class="card step"><h3>Pick a skill</h3><p>Choose a course — from Core Java to Docker — and see the full path up front.</p></div>
-          <div class="card step"><h3>Learn unit by unit</h3><p>Each unit has short videos, readable articles and downloadable resources.</p></div>
-          <div class="card step"><h3>Track your mastery</h3><p>Mark lessons complete and your dashboard shows exactly where to pick up.</p></div>
+          <div class="card step"><h3>Pick a course</h3><p>Choose a course, from Core Java to Docker, and see the full path before you start.</p></div>
+          <div class="card step"><h3>Learn a little every day</h3><p>Each lesson takes minutes. Finish one a day and your streak keeps growing.</p></div>
+          <div class="card step"><h3>Pass the unit quizzes</h3><p>Check what you learned at the end of each unit, and keep track of your XP as you go.</p></div>
         </div>
       </div>
     </section>

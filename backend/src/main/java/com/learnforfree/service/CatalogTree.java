@@ -53,6 +53,14 @@ final class CatalogTree {
         return new CatalogTree(s, u, l);
     }
 
+    /** The same tree without unpublished skills, built from memory rather than the database. */
+    CatalogTree publishedOnly() {
+        List<Skill> visibleSkills = skills.stream().filter(Skill::isPublished).toList();
+        List<Unit> visibleUnits = visibleSkills.stream().flatMap(s -> units(s.getId()).stream()).toList();
+        List<Lesson> visibleLessons = visibleUnits.stream().flatMap(u -> lessons(u.getId()).stream()).toList();
+        return new CatalogTree(visibleSkills, visibleUnits, visibleLessons);
+    }
+
     List<Unit> units(UUID skillId) {
         return unitsBySkill.getOrDefault(skillId, List.of());
     }

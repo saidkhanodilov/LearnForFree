@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -12,6 +13,7 @@ import jakarta.persistence.Table;
 /** A chapter inside a skill, e.g. "Variables and Types". Contains ordered lessons. */
 @Entity
 @Table(name = "units")
+@EntityListeners(CatalogChangeListener.class)
 public class Unit {
 
     @Id

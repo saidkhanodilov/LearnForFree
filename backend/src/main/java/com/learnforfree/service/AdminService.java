@@ -3,6 +3,10 @@ package com.learnforfree.service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -13,6 +17,9 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +34,7 @@ import com.learnforfree.domain.Unit;
 import com.learnforfree.repo.LessonProgressRepository;
 import com.learnforfree.repo.LessonRepository;
 import com.learnforfree.repo.ProfileRepository;
+import com.learnforfree.repo.QuizAttemptRepository;
 import com.learnforfree.repo.QuizQuestionRepository;
 import com.learnforfree.repo.ResourceRepository;
 import com.learnforfree.repo.SkillRepository;
@@ -55,11 +63,12 @@ public class AdminService {
     private final StorageClient storage;
     private final NativeInspector inspector;
     private final QuizQuestionRepository questions;
+    private final QuizAttemptRepository attempts;
 
     public AdminService(SkillRepository skills, UnitRepository units, LessonRepository lessons,
                         ResourceRepository resources, ProfileRepository profiles,
                         LessonProgressRepository progress, StorageClient storage, NativeInspector inspector,
-                        QuizQuestionRepository questions) {
+                        QuizQuestionRepository questions, QuizAttemptRepository attempts) {
         this.skills = skills;
         this.units = units;
         this.lessons = lessons;
@@ -69,28 +78,59 @@ public class AdminService {
         this.storage = storage;
         this.inspector = inspector;
         this.questions = questions;
+        this.attempts = attempts;
     }
 
     // ---- overview & users --------------------------------------------------
 
+    /** Dashboard numbers, all counted in the database so the page stays fast as the site grows. */
     @Transactional(readOnly = true)
     public AdminViews.Overview overview() {
-        List<Profile> all = profiles.findAll();
-        long admins = all.stream().filter(Profile::isAdmin).count();
-        List<Skill> allSkills = skills.findAll();
-        return new AdminViews.Overview(all.size() - admins, admins, allSkills.size(),
-                allSkills.stream().filter(Skill::isPublished).count(), lessons.count(), progress.count(),
+        long admins = profiles.countByRole(Profile.ROLE_ADMIN);
+        long learners = profiles.count() - admins;
+        Instant weekAgo = Instant.now().minus(Duration.ofDays(7));
+        return new AdminViews.Overview(learners, admins, skills.count(), skills.countByPublishedTrue(),
+                lessons.count(), progress.count(), progress.countActiveUsersSince(weekAgo),
+                attempts.count(), attempts.countByPassedTrue(), completionsPerDay(14),
                 inspector.available());
     }
 
+    /** One entry per UTC day for the last {@code days} days, oldest first, with zeros for quiet days. */
+    private List<AdminViews.DayCount> completionsPerDay(int days) {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        Map<LocalDate, Long> counts = new HashMap<>();
+        for (Object[] row : progress.countCompletionsPerDaySince(today.minusDays(days - 1L).atStartOfDay(ZoneOffset.UTC).toInstant())) {
+            Object day = row[0];
+            LocalDate date = day instanceof java.sql.Date sqlDate ? sqlDate.toLocalDate() : (LocalDate) day;
+            counts.put(date, ((Number) row[1]).longValue());
+        }
+        List<AdminViews.DayCount> series = new ArrayList<>();
+        for (int i = days - 1; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            series.add(new AdminViews.DayCount(day, counts.getOrDefault(day, 0L)));
+        }
+        return series;
+    }
+
+    /** One page of learners, newest first. The query matches email or name, case-insensitively. */
     @Transactional(readOnly = true)
-    public List<AdminUser> users() {
+    public AdminViews.UserPage users(String query, int page, int size) {
+        String q = query == null ? "" : query.strip();
+        PageRequest request = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<Profile> result = q.isEmpty()
+                ? profiles.findAll(request)
+                : profiles.findByEmailContainingIgnoreCaseOrFullNameContainingIgnoreCase(q, q, request);
+
+        List<UUID> ids = result.getContent().stream().map(Profile::getId).toList();
         Map<UUID, Long> counts = new HashMap<>();
-        for (Object[] row : progress.countPerUser()) counts.put((UUID) row[0], (Long) row[1]);
-        return profiles.findAllByOrderByCreatedAtDesc().stream()
+        if (!ids.isEmpty()) {
+            for (Object[] row : progress.countForUsers(ids)) counts.put((UUID) row[0], (Long) row[1]);
+        }
+        List<AdminUser> items = result.getContent().stream()
                 .map(p -> new AdminUser(p.getId(), p.getEmail(), p.getFullName(), p.getRole(), p.getCreatedAt(),
                         p.getLastSeenAt(), counts.getOrDefault(p.getId(), 0L)))
                 .toList();
+        return new AdminViews.UserPage(items, result.getTotalElements(), page, size);
     }
 
     public void setRole(UUID userId, String role, UUID actingAdmin) {

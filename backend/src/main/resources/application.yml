@@ -27,6 +27,14 @@ spring:
       hibernate:
         default_schema: lff
 
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # Browsers keep static files but revalidate them, so a deploy takes effect immediately
+          # and unchanged files come back as cheap 304 responses.
+          no-cache: true
+
   servlet:
     multipart:
       max-file-size: ${LFF_MAX_UPLOAD_SIZE:500MB}
@@ -57,6 +65,17 @@ lff:
   admin-emails: ${LFF_ADMIN_EMAILS:}
   native-tool:
     inspector-path: ${LFF_INSPECTOR_PATH:../native/build/lff-inspect}
+  push:
+    # Web Push keys. Generate them once (see README) and keep the private key secret.
+    # Reminders stay off until all three are set.
+    vapid-public-key: ${LFF_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${LFF_VAPID_PRIVATE_KEY:}
+    subject: ${LFF_VAPID_SUBJECT:}
+    check-every: ${LFF_REMINDER_CHECK_EVERY:PT5M}
+  catalog:
+    # How long a cached copy of the course catalogue may be served. Admin edits clear the cache at once on
+    # this instance; the TTL only bounds how stale other instances can be.
+    cache-ttl: ${LFF_CATALOG_CACHE_TTL:PT1M}
 
 logging:
   level:

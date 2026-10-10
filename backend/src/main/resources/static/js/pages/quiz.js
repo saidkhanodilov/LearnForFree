@@ -1,4 +1,4 @@
-import { api, h, layout, requireUser, $, icon, toast } from '../core.js';
+import { api, h, layout, requireUser, $, icon, toast, celebrate, refreshSummary, XP } from '../core.js';
 
 let quiz;
 
@@ -84,7 +84,7 @@ function showResult(r) {
   const banner = h('div', { class: `card card-pad quiz-result ${r.passed ? 'passed' : 'failed'}`, role: 'status' },
     h('div', { class: 'score' }, `${r.percent}%`),
     h('div', { class: 'grow' },
-      h('h2', {}, r.passed ? 'You passed this unit! 🎉' : 'Not quite there yet'),
+      h('h2', {}, r.passed ? 'You passed this unit!' : 'Not quite there yet'),
       h('p', { class: 'muted m0' }, `${r.score} of ${r.total} correct. ${r.passed
         ? 'Great work — you can move on.'
         : `You need ${r.passPercent}% to pass. Review the answers below and try again.`}`)),
@@ -95,7 +95,11 @@ function showResult(r) {
         : h('a', { class: 'btn', href: `/skill?s=${encodeURIComponent(quiz.skill.slug)}` }, 'Back to skill')));
   $('#result').replaceChildren(banner);
   $('.quiz-actions').classList.add('hidden');
-  if (r.passed) quiz.status = { ...quiz.status, passed: true, bestPercent: Math.max(quiz.status.bestPercent ?? 0, r.percent) };
+  if (r.passed) {
+    quiz.status = { ...quiz.status, passed: true, bestPercent: Math.max(quiz.status.bestPercent ?? 0, r.percent) };
+    celebrate('', XP.quiz);
+    refreshSummary();
+  }
   banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 

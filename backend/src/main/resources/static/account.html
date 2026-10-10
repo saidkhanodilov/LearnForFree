@@ -2,14 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Account — LearnForFree</title>
-  <meta name="description" content="Account settings.">
-  <meta name="theme-color" content="#1F6F50">
+  <meta name="description" content="Manage your profile, reminders and password.">
+  <meta name="theme-color" content="#4F46E5">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/app.css">
   <script src="/vendor/supabase-2.117.2.js" defer></script>
   <script type="module" src="/js/pages/account.js"></script>
@@ -20,32 +19,44 @@
     <div class="container narrow">
       <div class="page-head">
         <h1>Account</h1>
-        <p class="muted">Manage your profile and password.</p>
+        <p class="muted">Your profile, reminders and security.</p>
       </div>
-      <div class="card card-pad stack">
-        <h2>Profile</h2>
+
+      <section class="card card-pad" aria-labelledby="profile-title">
+        <h2 id="profile-title">Profile</h2>
         <div id="profile-msg" class="hidden" role="alert"></div>
         <form id="profile-form" class="stack">
           <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" disabled></div>
           <div class="field"><label for="name">Full name</label><input class="input" id="name" maxlength="80" autocomplete="name"></div>
-          <button class="btn btn-primary" type="submit">Save profile</button>
+          <div><button class="btn btn-primary" type="submit">Save profile</button></div>
         </form>
-      </div>
-      <div class="card card-pad stack">
-        <h2>Change password</h2>
+      </section>
+
+      <section class="card card-pad section-gap-sm" id="reminders" aria-labelledby="reminders-title">
+        <h2 id="reminders-title">Daily reminders</h2>
+        <div id="reminder-msg" class="hidden" role="alert"></div>
+        <div id="reminder-body"><p class="muted">Loading your settings…</p></div>
+      </section>
+
+      <section class="card card-pad section-gap-sm" aria-labelledby="pw-title">
+        <h2 id="pw-title">Change password</h2>
         <div id="pw-msg" class="hidden" role="alert"></div>
         <form id="pw-form" class="stack">
           <div class="field"><label for="password">New password</label><input class="input" id="password" type="password" autocomplete="new-password" minlength="8" required>
             <div class="pw-meter" id="meter" data-score="0"><i></i><i></i><i></i><i></i></div></div>
           <div class="field"><label for="confirm">Confirm new password</label><input class="input" id="confirm" type="password" autocomplete="new-password" required></div>
-          <button class="btn btn-primary" type="submit">Update password</button>
+          <div><button class="btn btn-primary" type="submit">Update password</button></div>
         </form>
-      </div>
-      <div class="card card-pad stack">
-        <h2>Sessions</h2>
+      </section>
+
+      <section class="card card-pad section-gap-sm" aria-labelledby="sessions-title">
+        <h2 id="sessions-title">Sessions</h2>
         <p class="muted">Signed in on a shared or lost device? Sign out everywhere.</p>
-        <div><button class="btn btn-danger" id="signout-all">Sign out of all devices</button></div>
-      </div>
+        <div class="row">
+          <button class="btn btn-danger" id="signout-all" type="button">Sign out of all devices</button>
+          <button class="btn" id="logout" type="button">Log out</button>
+        </div>
+      </section>
     </div>
   </main>
   <footer id="site-footer"></footer>
