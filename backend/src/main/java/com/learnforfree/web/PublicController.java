@@ -28,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 import com.learnforfree.config.AppProperties;
 import com.learnforfree.domain.Profile;
 import com.learnforfree.security.CurrentUser;
+import com.learnforfree.service.AnnouncementService;
 import com.learnforfree.service.CatalogService;
 import com.learnforfree.service.ProfileService;
 import com.learnforfree.service.ProgressService;
+import com.learnforfree.service.PathService;
 import com.learnforfree.service.QuizService;
 import com.learnforfree.service.ReminderService;
 import com.learnforfree.service.TimeZones;
@@ -47,9 +49,14 @@ public class PublicController {
     private final AppProperties props;
     private final QuizService quizzes;
     private final ReminderService reminders;
+    private final PathService paths;
+    private final AnnouncementService announcements;
 
     public PublicController(CatalogService catalog, ProgressService progress, ProfileService profiles,
-                            AppProperties props, QuizService quizzes, ReminderService reminders) {
+                            AppProperties props, QuizService quizzes, ReminderService reminders,
+                            PathService paths, AnnouncementService announcements) {
+        this.paths = paths;
+        this.announcements = announcements;
         this.catalog = catalog;
         this.progress = progress;
         this.profiles = profiles;
@@ -181,9 +188,32 @@ public class PublicController {
         return Map.of("delivered", reminders.sendTest(CurrentUser.from(auth).id()));
     }
 
+    @GetMapping("/paths")
+    public List<Views.PathCard> learningPaths(Authentication auth) {
+        return paths.listPublished(CurrentUser.from(auth));
+    }
+
+    @GetMapping("/paths/{slug}")
+    public Views.PathDetail learningPath(@PathVariable String slug, Authentication auth) {
+        return paths.detail(slug, CurrentUser.from(auth));
+    }
+
+    @GetMapping("/me/announcements")
+    public Views.AnnouncementFeed announcements(Authentication auth) {
+        return announcements.feed(CurrentUser.from(auth));
+    }
+
+    /** Marks everything as read. Called when the learner opens the announcements list. */
+    @PostMapping("/me/announcements/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void announcementsSeen(Authentication auth) {
+        announcements.markSeen(CurrentUser.from(auth));
+    }
+
     /** Lets the browser double-check a session; returns 401 if the token is not valid. */
     @PostMapping("/session/check")
     public Map<String, Boolean> check(Authentication auth) {
-        return Map.of("admin", CurrentUser.from(auth).admin());
+        CurrentUser me = CurrentUser.from(auth);
+        return Map.of("admin", me.admin(), "teacher", me.teacher());
     }
 }

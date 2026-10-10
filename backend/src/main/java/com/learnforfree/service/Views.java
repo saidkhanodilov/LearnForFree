@@ -41,9 +41,14 @@ public final class Views {
                              List<QuestionResult> results) {
     }
 
+    /** One learning objective and whether this learner has achieved it. */
+    public record ObjectiveView(UUID id, String text, boolean achieved) {
+    }
+
     public record SkillOutline(UUID id, String slug, String title, String summary, String descriptionHtml,
                                String level, String accent, boolean published, int totalLessons,
-                               int completedLessons, UUID nextLessonId, List<UnitOutline> units) {
+                               int completedLessons, UUID nextLessonId, List<UnitOutline> units,
+                               List<ObjectiveView> objectives) {
     }
 
     public record VideoView(String type, String url, String mime) {
@@ -62,7 +67,7 @@ public final class Views {
                              Integer durationSeconds, List<ResourceView> resources, boolean completed,
                              SkillRef skill, UnitRef unit, List<LessonItem> unitLessons, UUID prevLessonId,
                              UUID nextLessonId, int skillTotalLessons, int skillCompletedLessons,
-                             QuizSummary unitQuiz) {
+                             QuizSummary unitQuiz, List<ObjectiveView> objectives) {
     }
 
     public record Me(UUID id, String email, String fullName, String role, Instant createdAt) {
@@ -78,7 +83,7 @@ public final class Views {
 
     /** The small amount of state the app shell needs on every page: header chips, admin link, reminders. */
     public record Summary(String fullName, boolean admin, int streakDays, int xp, int lessonsToday, int dailyGoal,
-                          Reminders reminders) {
+                          Reminders reminders, boolean teacher) {
     }
 
     public record ContinueItem(String slug, String title, String accent, int completedLessons, int totalLessons,
@@ -89,8 +94,29 @@ public final class Views {
                              Instant completedAt) {
     }
 
+    /** A learning path as a learner sees it on the dashboard or the paths page. */
+    public record PathCard(String slug, String title, String summary, int courseCount, int completedLessons,
+                           int totalLessons, int percent) {
+    }
+
+    public record PathCourse(String slug, String title, String accent, String summary, int completedLessons,
+                             int totalLessons, int percent, boolean completed) {
+    }
+
+    public record PathDetail(String slug, String title, String summary, int completedLessons, int totalLessons,
+                             int percent, String nextCourseSlug, List<PathCourse> courses) {
+    }
+
     public record Dashboard(Me me, Stats stats, List<ContinueItem> continueLearning, List<RecentItem> recent,
-                            List<SkillCard> explore) {
+                            List<SkillCard> explore, List<PathCard> paths) {
+    }
+
+    /** One announcement as a learner sees it. */
+    public record AnnouncementView(UUID id, String title, String body, String link, String audience, Instant createdAt,
+                                   boolean unread) {
+    }
+
+    public record AnnouncementFeed(List<AnnouncementView> items, int unread) {
     }
 
     public record DownloadLink(String url) {

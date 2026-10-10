@@ -29,7 +29,7 @@ public class ProfileAuthenticationConverter implements Converter<Jwt, AbstractAu
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
         Profile profile = profiles.syncFromToken(jwt);
-        String authority = profile.isAdmin() ? "ROLE_ADMIN" : "ROLE_STUDENT";
+        String authority = profile.isAdmin() ? "ROLE_ADMIN" : profile.isTeacher() ? "ROLE_TEACHER" : "ROLE_STUDENT";
         return new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority(authority)), jwt.getSubject());
     }
 }

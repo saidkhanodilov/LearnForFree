@@ -55,7 +55,7 @@ public final class AdminViews {
     public record QuizSettingsRequest(@NotNull @Min(1) @Max(100) Integer passPercent) {
     }
 
-    public record RoleRequest(@NotBlank @Pattern(regexp = "student|admin") String role) {
+    public record RoleRequest(@NotBlank @Pattern(regexp = "student|teacher|admin") String role) {
     }
 
     public record MoveRequest(@NotBlank @Pattern(regexp = "up|down") String direction) {
@@ -65,7 +65,7 @@ public final class AdminViews {
 
     public record AdminLesson(UUID id, String title, String kind, String body, String videoLink,
                               boolean hasVideoFile, String videoMime, Integer durationSeconds,
-                              List<Views.ResourceView> resources) {
+                              List<Views.ResourceView> resources, List<UUID> objectiveIds) {
     }
 
     public record AdminQuestion(UUID id, String prompt, List<String> options, int correctIndex, String explanation) {
@@ -76,7 +76,8 @@ public final class AdminViews {
     }
 
     public record AdminSkill(UUID id, String slug, String title, String summary, String description, String level,
-                             String accent, boolean published, Instant updatedAt, List<AdminUnit> units) {
+                             String accent, boolean published, Instant updatedAt, List<AdminUnit> units,
+                             List<ManageViews.ObjectiveAdmin> objectives) {
     }
 
     public record AdminUser(UUID id, String email, String fullName, String role, Instant createdAt,
@@ -85,7 +86,7 @@ public final class AdminViews {
 
     public record Overview(long learners, long admins, long skills, long publishedSkills, long lessons,
                            long completions, long activeLearners7d, long quizAttempts, long quizPasses,
-                           List<DayCount> completionsByDay, boolean uploadsEnabled) {
+                           List<DayCount> completionsByDay, boolean uploadsEnabled, long teachers, long paths) {
     }
 
     /** Completions on one UTC day. */
@@ -93,5 +94,12 @@ public final class AdminViews {
     }
 
     public record UserPage(List<AdminUser> items, long total, int page, int size) {
+    }
+
+    /** A message to students, teachers or everyone. The link must be a path on this site, such as /dashboard. */
+    public record AnnouncementRequest(@NotBlank @Size(max = 120) String title,
+                                      @NotBlank @Size(max = 1000) String body,
+                                      @Size(max = 300) String link,
+                                      @NotBlank @Pattern(regexp = "all|students|teachers") String audience) {
     }
 }

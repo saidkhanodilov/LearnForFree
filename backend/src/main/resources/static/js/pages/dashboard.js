@@ -94,6 +94,17 @@ function reminderCard(reminders, hour, config) {
     action);
 }
 
+/** Learning paths the learner has started. Each one shows how far through it they are. */
+function pathsSection(paths) {
+  return h('section', { class: 'section-gap', 'aria-labelledby': 'paths-title' },
+    h('div', { class: 'section-head' }, h('h2', { id: 'paths-title' }, 'Your learning paths'), h('span', { class: 'spacer' }),
+      h('a', { href: '/paths', class: 'small bold' }, 'All paths →')),
+    h('div', { class: 'grid' }, paths.map((p) => h('a', { class: 'card path-card card-interactive', href: `/path?p=${encodeURIComponent(p.slug)}` },
+      h('div', { class: 'row' }, ring(p.percent, `${p.percent}%`, { small: true }),
+        h('div', { class: 'grow' }, h('h3', { class: 'm0' }, p.title), h('div', { class: 'small muted' }, `${p.completedLessons} of ${p.totalLessons} lessons`))),
+      progressBar(p.completedLessons, p.totalLessons)))));
+}
+
 let dashboard;
 
 async function render() {
@@ -138,6 +149,8 @@ async function render() {
 
   content.push(h('div', { class: 'two-col' }, main, side));
 
+  if (d.paths?.length) content.push(pathsSection(d.paths));
+
   if (d.explore.length) {
     content.push(
       h('div', { class: 'section-head section-gap' }, h('h2', {}, d.continueLearning.length ? 'Explore more courses' : 'Start a course')),
@@ -149,6 +162,8 @@ async function render() {
 async function main() {
   await requireUser();
   await layout();
+  const denied = new URLSearchParams(location.search).get('access');
+  if (denied) toast(denied === 'admin' ? 'That page is for admins.' : 'Teaching tools need a teacher account. Ask an admin to grant access.', 'error');
   try {
     await render();
   } catch (e) {

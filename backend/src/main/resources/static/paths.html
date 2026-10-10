@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Learning paths — LearnForFree</title>
+  <meta name="description" content="Journeys through several courses, in order. Follow a path and watch your progress grow.">
+  <meta name="theme-color" content="#4F46E5">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="/manifest.webmanifest?v=2">
+  <link rel="stylesheet" href="/css/app.css?v=2">
+  <script src="/vendor/supabase-2.117.2.js" defer></script>
+  <script type="module" src="/js/pages/paths.js"></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main>
+    <div class="container">
+      <div class="page-head">
+        <h1>Learning paths</h1>
+        <p class="muted">Several courses in the right order, so you always know what comes next.</p>
+      </div>
+      <div class="grid" id="path-grid" aria-busy="true">
+        <div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+</body>
+</html>

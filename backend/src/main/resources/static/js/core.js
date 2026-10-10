@@ -112,16 +112,18 @@ export function goToLogin() {
 }
 
 /** Redirects to /login unless signed in. With admin: true, also requires the admin role. */
-export async function requireUser({ admin = false } = {}) {
+export async function requireUser({ admin = false, teacher = false } = {}) {
   const session = await getSession();
   if (!session) {
     goToLogin();
     return new Promise(() => {}); // never resolves; page is navigating away
   }
-  if (admin) {
+  if (admin || teacher) {
     const check = await api('/api/session/check', { method: 'POST' });
-    if (!check.admin) {
-      location.replace('/dashboard');
+    const allowed = admin ? check.admin : (check.teacher || check.admin);
+    if (!allowed) {
+      // The dashboard explains why the page was not opened.
+      location.replace(`/dashboard?access=${admin ? 'admin' : 'teacher'}`);
       return new Promise(() => {});
     }
   }
@@ -285,7 +287,7 @@ export function initials(name, email) {
 
 // ---------- app shell: header, phone tab bar, streak and XP ----------
 
-const LOGO = '/img/logo-mark.svg';
+const LOGO = '/img/logo-mark.svg?v=2';
 let shellSummary = null;
 
 /** The latest summary from the server (streak, XP, today, reminders). Null when signed out. */
@@ -353,7 +355,7 @@ export async function layout() {
   if (!session) {
     header.replaceChildren(h('div', { class: 'container' },
       h('a', { class: 'brand', href: '/' }, h('img', { src: LOGO, alt: '' }), h('span', {}, 'Learn', h('b', {}, 'ForFree'))),
-      h('nav', { class: 'nav', 'aria-label': 'Main' }, navLink('/#skills', 'Discover'), navLink('/about', 'About')),
+      h('nav', { class: 'nav', 'aria-label': 'Main' }, navLink('/#skills', 'Discover'), navLink('/paths', 'Paths'), navLink('/about', 'About')),
       h('div', { class: 'header-actions' },
         h('a', { class: 'btn btn-ghost btn-sm', href: '/login' }, 'Log in'),
         h('a', { class: 'btn btn-primary btn-sm', href: '/signup' }, 'Sign up free'))));
@@ -364,37 +366,58 @@ export async function layout() {
   document.body.classList.add('has-tabbar');
   const streak = h('a', { id: 'chip-streak', class: 'chip-stat chip-streak', href: '/dashboard' });
   const xp = h('a', { id: 'chip-xp', class: 'chip-stat chip-xp', href: '/dashboard' });
+
+  // Announcements: a bell with an unread count, and a panel with the latest messages.
+  const bellCount = h('span', { id: 'bell-count', class: 'bell-count', hidden: true }, '0');
+  const bell = h('button', { id: 'bell', class: 'chip-stat chip-bell', type: 'button', 'aria-label': 'Announcements', 'aria-expanded': 'false', 'aria-controls': 'announce-menu' }, icon('bell'), bellCount);
+  const announce = h('div', { class: 'menu announce-menu', id: 'announce-menu', hidden: true });
+  const bellWrap = h('div', { class: 'menu-wrap' }, bell, announce);
+
   const menu = h('div', { class: 'menu', id: 'user-menu', role: 'menu', hidden: true });
   const avatar = h('button', { class: 'avatar', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'user-menu', 'aria-label': 'Account menu' }, '…');
   const menuWrap = h('div', { class: 'menu-wrap' }, avatar, menu);
 
-  const setMenu = (open) => {
-    menu.hidden = !open;
-    avatar.setAttribute('aria-expanded', String(open));
+  const toggle = (panel, trigger, open) => { panel.hidden = !open; trigger.setAttribute('aria-expanded', String(open)); };
+  const closeAll = () => { toggle(menu, avatar, false); toggle(announce, bell, false); };
+  avatar.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    closeAll();
+    toggle(menu, avatar, open);
     if (open) menu.querySelector('a, button')?.focus();
-  };
-  avatar.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
-  document.addEventListener('click', (e) => { if (!menuWrap.contains(e.target)) setMenu(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setMenu(false); avatar.focus(); } });
+  });
+  bell.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const open = announce.hidden;
+    closeAll();
+    toggle(announce, bell, open);
+    if (open) await openAnnouncements(announce, bellCount);
+  });
+  document.addEventListener('click', (e) => { if (!menuWrap.contains(e.target) && !bellWrap.contains(e.target)) closeAll(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeAll(); avatar.focus(); } });
 
+  const teachLink = h('a', { class: 'link', href: '/teacher' }, 'Teach');
   const adminLink = h('a', { class: 'link', href: '/admin' }, 'Admin');
+  teachLink.hidden = true;
   adminLink.hidden = true;
   header.replaceChildren(h('div', { class: 'container' },
     h('a', { class: 'brand', href: '/' }, h('img', { src: LOGO, alt: '' }), h('span', {}, 'Learn', h('b', {}, 'ForFree'))),
     h('nav', { class: 'nav', 'aria-label': 'Main' },
-      navLink('/#skills', 'Discover'), navLink('/dashboard', 'Learn'), adminLink),
-    h('div', { class: 'header-stats' }, streak, xp),
+      navLink('/#skills', 'Discover'), navLink('/paths', 'Paths'), navLink('/dashboard', 'Learn'), teachLink, adminLink),
+    h('div', { class: 'header-stats' }, streak, xp, bellWrap),
     menuWrap));
 
-  const tabs = [tabItem('/', 'Discover', 'home'), tabItem('/dashboard', 'Learn', 'learn'), tabItem('/account', 'Profile', 'user')];
-  const adminTab = tabItem('/admin', 'Admin', 'shield');
-  adminTab.hidden = true;
-  tabs.push(adminTab);
+  const tabs = [tabItem('/', 'Discover', 'home'), tabItem('/dashboard', 'Learn', 'learn'), tabItem('/teacher', 'Teach', 'edit'),
+    tabItem('/account', 'Profile', 'user'), tabItem('/admin', 'Admin', 'shield')];
+  tabs[2].hidden = true;
+  tabs[4].hidden = true;
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections', css: { '--tabs': String(tabs.length) } }, ...tabs);
   document.body.append(tabbar);
 
   menu.append(h('div', { class: 'who' }, h('b', { id: 'menu-name' }, ' ')),
     h('a', { href: '/dashboard', role: 'menuitem' }, icon('learn'), 'Dashboard'),
+    h('a', { href: '/paths', role: 'menuitem' }, icon('target'), 'Learning paths'),
+    h('a', { href: '/teacher', role: 'menuitem', id: 'menu-teacher', hidden: true }, icon('edit'), 'Teach'),
     h('a', { href: '/account', role: 'menuitem' }, icon('user'), 'Account'),
     h('a', { href: '/admin', role: 'menuitem', id: 'menu-admin', hidden: true }, icon('shield'), 'Admin'),
     h('button', { type: 'button', role: 'menuitem', onclick: logout }, icon('logout'), 'Log out'));
@@ -404,17 +427,53 @@ export async function layout() {
   if (shellSummary) {
     avatar.textContent = initials(shellSummary.fullName, session.user?.email);
     $('#menu-name').textContent = shellSummary.fullName || session.user?.email || 'Learner';
-    if (shellSummary.admin) {
-      adminLink.hidden = false;
-      adminTab.hidden = false;
-      $('#menu-admin').hidden = false;
-    }
+    const canTeach = Boolean(shellSummary.teacher || shellSummary.admin);
+    teachLink.hidden = !canTeach;
+    tabs[2].hidden = !canTeach;
+    $('#menu-teacher').hidden = !canTeach;
+    adminLink.hidden = !shellSummary.admin;
+    tabs[4].hidden = !shellSummary.admin;
+    $('#menu-admin').hidden = !shellSummary.admin;
+    tabbar.style.setProperty('--tabs', String(tabs.filter((t) => !t.hidden).length));
   }
+  api('/api/me/announcements').then((feed) => setBellCount(bellCount, feed.unread)).catch(() => {});
+
   // The service worker only exists to show reminders, so it is registered only when reminders are on offer.
   if ('serviceWorker' in navigator && shellSummary?.reminders?.available) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
   return session;
+}
+
+function setBellCount(el, unread) {
+  el.textContent = String(unread);
+  el.hidden = unread === 0;
+  el.parentElement?.setAttribute('aria-label', unread ? `Announcements, ${unread} unread` : 'Announcements');
+}
+
+/** Loads the recent announcements into the bell panel and marks them as seen. */
+async function openAnnouncements(panel, bellCount) {
+  panel.replaceChildren(h('div', { class: 'announce-head' }, h('strong', {}, 'Announcements')), h('div', { class: 'skeleton' }));
+  try {
+    const feed = await api('/api/me/announcements');
+    panel.replaceChildren(
+      h('div', { class: 'announce-head' }, h('strong', {}, 'Announcements')),
+      feed.items.length
+        ? h('div', { class: 'announce-list' }, feed.items.map(announcementItem))
+        : h('p', { class: 'muted small m0' }, 'Nothing new right now.'));
+    if (feed.unread > 0) await api('/api/me/announcements/seen', { method: 'POST' });
+    setBellCount(bellCount, 0);
+  } catch {
+    panel.replaceChildren(h('p', { class: 'muted small m0' }, 'Could not load announcements.'));
+  }
+}
+
+function announcementItem(a) {
+  return h('article', { class: `announce-item${a.unread ? ' is-unread' : ''}` },
+    h('strong', {}, a.title),
+    h('p', { class: 'small m0' }, a.body),
+    h('div', { class: 'small faint' }, new Date(a.createdAt).toLocaleDateString()),
+    a.link ? h('a', { class: 'small', href: a.link }, 'Open') : null);
 }
 
 function footer() {

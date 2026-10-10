@@ -46,7 +46,10 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/config", "/api/skills", "/api/skills/*").permitAll()
+                // Course authoring: admins, and teachers for their own courses (enforced in ContentManager).
+                .requestMatchers("/api/manage/**").hasAnyRole("ADMIN", "TEACHER")
+                .requestMatchers(HttpMethod.GET, "/api/config", "/api/skills", "/api/skills/*",
+                        "/api/paths", "/api/paths/*").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
             .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(converter)))

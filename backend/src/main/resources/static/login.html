@@ -6,10 +6,10 @@
   <title>Log in — LearnForFree</title>
   <meta name="description" content="Log in to continue learning.">
   <meta name="theme-color" content="#4F46E5">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="/manifest.webmanifest?v=2">
+  <link rel="stylesheet" href="/css/app.css?v=2">
   <script src="/vendor/supabase-2.117.2.js" defer></script>
   <script type="module" src="/js/pages/login.js"></script>
 </head>
@@ -18,8 +18,12 @@
   <main class="auth-wrap">
     <div class="card auth-card">
       <img class="logo" src="/img/logo-mark.svg" alt="">
-      <h1>Welcome back</h1>
-      <p class="muted">Log in to pick up where you left off.</p>
+      <h1 id="auth-title">Welcome back</h1>
+      <p class="muted" id="auth-sub">Log in to pick up where you left off.</p>
+      <div class="segmented" role="group" aria-label="Sign in as">
+        <button type="button" class="seg" id="as-learner" aria-pressed="true">Learner</button>
+        <button type="button" class="seg" id="as-teacher" aria-pressed="false">Teacher</button>
+      </div>
       <div id="msg" class="hidden" role="alert"></div>
       <form id="form" novalidate>
         <div class="field">

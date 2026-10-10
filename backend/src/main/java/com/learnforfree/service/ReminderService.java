@@ -3,23 +3,28 @@ package com.learnforfree.service;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import tools.jackson.databind.ObjectMapper;
 
 import com.learnforfree.domain.Profile;
 import com.learnforfree.domain.PushSubscription;
 import com.learnforfree.repo.ProfileRepository;
 import com.learnforfree.repo.PushSubscriptionRepository;
 
-/** A learner's reminder settings, their devices, and delivery of messages to those devices. */
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * A learner's reminder settings and their devices, plus delivery of messages to devices: personal daily
+ * reminders, test messages and announcement broadcasts.
+ */
 @Service
 public class ReminderService {
 
@@ -29,7 +34,7 @@ public class ReminderService {
     static final int MAX_DEVICES = 10;
     private static final Pattern KEY = Pattern.compile("^[A-Za-z0-9_-]{16,256}$");
 
-    /** What a notification says. The service worker displays it. */
+    /** What a notification says. The service worker displays it as plain text. */
     public record Notice(String title, String body, String url, String tag) {
     }
 
@@ -97,15 +102,30 @@ public class ReminderService {
                 "/dashboard", "test"));
     }
 
-    /** Sends the notice to every device the learner has enabled. Returns how many devices accepted it. */
+    /** Sends the notice to every device one learner has enabled. Returns how many devices accepted it. */
     public int deliver(UUID userId, Notice notice) {
         if (!gateway.available()) return 0;
-        String payload = json.writeValueAsString(notice);
+        return sendToDevices(subscriptions.findByUserId(userId), payloadOf(notice));
+    }
+
+    /**
+     * Sends an announcement to every device whose owner has one of the given roles. Runs on a background thread,
+     * so an admin's request returns straight away even when there are many devices.
+     */
+    @Async
+    public void broadcastAsync(Collection<String> roles, Notice notice) {
+        if (!gateway.available()) return;
+        int accepted = sendToDevices(subscriptions.findForRoles(roles), payloadOf(notice));
+        log.info("Announcement pushed to {} device(s)", accepted);
+    }
+
+    private int sendToDevices(List<PushSubscription> devices, String payload) {
         int accepted = 0;
-        for (PushSubscription device : subscriptions.findByUserId(userId)) {
+        for (PushSubscription device : devices) {
             try {
                 int status = gateway.send(device.getEndpoint(), device.getP256dh(), device.getAuthSecret(), payload);
                 if (status == 404 || status == 410) {
+                    // The device uninstalled the app or revoked permission, so forget it.
                     subscriptions.deleteByEndpoint(device.getEndpoint());
                 } else if (status / 100 == 2) {
                     accepted++;
@@ -118,5 +138,9 @@ public class ReminderService {
             }
         }
         return accepted;
+    }
+
+    private String payloadOf(Notice notice) {
+        return json.writeValueAsString(notice);
     }
 }

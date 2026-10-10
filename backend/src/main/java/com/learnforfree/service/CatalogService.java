@@ -2,7 +2,9 @@ package com.learnforfree.service;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -12,11 +14,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.learnforfree.domain.Lesson;
+import com.learnforfree.domain.LessonObjective;
 import com.learnforfree.domain.LessonProgress;
+import com.learnforfree.domain.Objective;
 import com.learnforfree.domain.Resource;
 import com.learnforfree.domain.Skill;
 import com.learnforfree.domain.Unit;
+import com.learnforfree.repo.LessonObjectiveRepository;
 import com.learnforfree.repo.LessonProgressRepository;
+import com.learnforfree.repo.ObjectiveRepository;
 import com.learnforfree.repo.LessonRepository;
 import com.learnforfree.repo.ResourceRepository;
 import com.learnforfree.repo.SkillRepository;
@@ -39,10 +45,13 @@ public class CatalogService {
     private final StorageClient storage;
     private final QuizService quizzes;
     private final CatalogCache cache;
+    private final ObjectiveRepository objectives;
+    private final LessonObjectiveRepository tags;
 
     public CatalogService(SkillRepository skills, UnitRepository units, LessonRepository lessons,
                           ResourceRepository resources, LessonProgressRepository progress, StorageClient storage,
-                          QuizService quizzes, CatalogCache cache) {
+                          QuizService quizzes, CatalogCache cache,
+                          ObjectiveRepository objectives, LessonObjectiveRepository tags) {
         this.skills = skills;
         this.units = units;
         this.lessons = lessons;
@@ -51,6 +60,8 @@ public class CatalogService {
         this.storage = storage;
         this.quizzes = quizzes;
         this.cache = cache;
+        this.objectives = objectives;
+        this.tags = tags;
     }
 
     CatalogTree tree(boolean includeUnpublished) {
@@ -95,7 +106,8 @@ public class CatalogService {
         }
         return new Views.SkillOutline(skill.getId(), skill.getSlug(), skill.getTitle(), skill.getSummary(),
                 ContentFormat.markdownToHtml(skill.getDescription()), skill.getLevel(), skill.getAccent(),
-                skill.isPublished(), total, completed, next, unitViews);
+                skill.isPublished(), total, completed, next, unitViews,
+                objectiveViews(tree, skill.getId(), done));
     }
 
     public Views.LessonView lesson(UUID lessonId, CurrentUser user) {
@@ -122,7 +134,8 @@ public class CatalogService {
                 new Views.SkillRef(skill.getSlug(), skill.getTitle(), skill.getAccent()),
                 new Views.UnitRef(unit.getId(), unit.getTitle(), unitNumber),
                 tree.lessons(unit.getId()).stream().map(l -> CatalogTree.item(l, done)).toList(),
-                prev, next, path.size(), skillDone, quizzes.summaries(List.of(unit), user).get(unit.getId()));
+                prev, next, path.size(), skillDone, quizzes.summaries(List.of(unit), user).get(unit.getId()),
+                lessonObjectives(tree, skill.getId(), lesson.getId(), done));
     }
 
     public Views.DownloadLink download(UUID resourceId, CurrentUser user) {
@@ -150,6 +163,29 @@ public class CatalogService {
         }
         if (lesson.getVideoUrl() != null) return new Views.VideoView("embed", lesson.getVideoUrl(), null);
         return null;
+    }
+
+    /** The course's objectives, each marked achieved or not for this learner. */
+    List<Views.ObjectiveView> objectiveViews(CatalogTree tree, UUID skillId, Set<UUID> done) {
+        List<Objective> all = objectives.findBySkillIdOrderByPositionAsc(skillId);
+        if (all.isEmpty()) return List.of();
+        List<UUID> lessonIds = tree.lessonsOfSkill(skillId).stream().map(Lesson::getId).toList();
+        Map<UUID, Set<UUID>> lessonsByObjective = new HashMap<>();
+        for (Objective o : all) lessonsByObjective.put(o.getId(), new HashSet<>());
+        if (!lessonIds.isEmpty()) {
+            for (LessonObjective link : tags.findByLessonIdIn(lessonIds)) {
+                lessonsByObjective.computeIfAbsent(link.getObjectiveId(), k -> new HashSet<>()).add(link.getLessonId());
+            }
+        }
+        Set<UUID> achieved = Achievements.achieved(lessonsByObjective, done);
+        return all.stream().map(o -> new Views.ObjectiveView(o.getId(), o.getText(), achieved.contains(o.getId()))).toList();
+    }
+
+    /** The objectives one lesson teaches, with this learner's achievement status. */
+    private List<Views.ObjectiveView> lessonObjectives(CatalogTree tree, UUID skillId, UUID lessonId, Set<UUID> done) {
+        Set<UUID> tagged = tags.findByLessonIdIn(List.of(lessonId)).stream()
+                .map(LessonObjective::getObjectiveId).collect(Collectors.toSet());
+        return objectiveViews(tree, skillId, done).stream().filter(v -> tagged.contains(v.id())).toList();
     }
 
     static Views.ResourceView resourceView(Resource r) {
