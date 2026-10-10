@@ -10,9 +10,11 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -26,12 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.learnforfree.domain.Lesson;
+import com.learnforfree.domain.LessonObjective;
 import com.learnforfree.domain.Profile;
 import com.learnforfree.domain.QuizQuestion;
 import com.learnforfree.domain.Resource;
 import com.learnforfree.domain.Skill;
 import com.learnforfree.domain.Unit;
+import com.learnforfree.repo.LearningPathRepository;
+import com.learnforfree.repo.LessonObjectiveRepository;
 import com.learnforfree.repo.LessonProgressRepository;
+import com.learnforfree.repo.ObjectiveRepository;
 import com.learnforfree.repo.LessonRepository;
 import com.learnforfree.repo.ProfileRepository;
 import com.learnforfree.repo.QuizAttemptRepository;
@@ -64,11 +70,19 @@ public class AdminService {
     private final NativeInspector inspector;
     private final QuizQuestionRepository questions;
     private final QuizAttemptRepository attempts;
+    private final ObjectiveRepository objectives;
+    private final LessonObjectiveRepository tags;
+    private final LearningPathRepository paths;
 
     public AdminService(SkillRepository skills, UnitRepository units, LessonRepository lessons,
                         ResourceRepository resources, ProfileRepository profiles,
                         LessonProgressRepository progress, StorageClient storage, NativeInspector inspector,
-                        QuizQuestionRepository questions, QuizAttemptRepository attempts) {
+                        QuizQuestionRepository questions, QuizAttemptRepository attempts,
+                        ObjectiveRepository objectives, LessonObjectiveRepository tags,
+                        LearningPathRepository paths) {
+        this.objectives = objectives;
+        this.tags = tags;
+        this.paths = paths;
         this.skills = skills;
         this.units = units;
         this.lessons = lessons;
@@ -92,7 +106,7 @@ public class AdminService {
         return new AdminViews.Overview(learners, admins, skills.count(), skills.countByPublishedTrue(),
                 lessons.count(), progress.count(), progress.countActiveUsersSince(weekAgo),
                 attempts.count(), attempts.countByPassedTrue(), completionsPerDay(14),
-                inspector.available());
+                inspector.available(), profiles.countByRole(Profile.ROLE_TEACHER), paths.count());
     }
 
     /** One entry per UTC day for the last {@code days} days, oldest first, with zeros for quiet days. */
@@ -146,8 +160,16 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<Views.SkillCard> listSkills() {
+        return listSkills(null);
+    }
+
+    /** All courses, or only those owned by {@code owner} when it is not null. */
+    @Transactional(readOnly = true)
+    public List<Views.SkillCard> listSkills(UUID owner) {
         CatalogTree tree = CatalogTree.load(skills, units, lessons, true);
-        return tree.skills.stream().map(s -> tree.card(s, Collections.emptySet())).toList();
+        return tree.skills.stream()
+                .filter(s -> owner == null || owner.equals(s.getOwnerId()))
+                .map(s -> tree.card(s, Collections.emptySet())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -169,19 +191,34 @@ public class AdminService {
                         q.getId(), q.getPrompt(), q.getOptions(), q.getCorrectIndex(), q.getExplanation()));
             }
         }
+        Map<UUID, Set<UUID>> tagsByLesson = new HashMap<>();
+        if (!lessonList.isEmpty()) {
+            for (LessonObjective t : tags.findByLessonIdIn(lessonList.stream().map(Lesson::getId).toList())) {
+                tagsByLesson.computeIfAbsent(t.getLessonId(), k -> new HashSet<>()).add(t.getObjectiveId());
+            }
+        }
+        List<ManageViews.ObjectiveAdmin> objectiveList = objectives.findBySkillIdOrderByPositionAsc(id).stream()
+                .map(o -> new ManageViews.ObjectiveAdmin(o.getId(), o.getText(), o.getPosition())).toList();
         List<AdminUnit> unitViews = unitList.stream().map(u -> new AdminUnit(u.getId(), u.getTitle(), u.getSummary(),
                 lessonList.stream().filter(l -> l.getUnitId().equals(u.getId()))
-                        .map(l -> adminLesson(l, files.getOrDefault(l.getId(), List.of()))).toList(),
+                        .map(l -> adminLesson(l, files.getOrDefault(l.getId(), List.of()),
+                                tagsByLesson.getOrDefault(l.getId(), Set.of()))).toList(),
                 u.getPassPercent(), quiz.getOrDefault(u.getId(), List.of())))
                 .toList();
         return new AdminSkill(s.getId(), s.getSlug(), s.getTitle(), s.getSummary(), s.getDescription(), s.getLevel(),
-                s.getAccent(), s.isPublished(), s.getUpdatedAt(), unitViews);
+                s.getAccent(), s.isPublished(), s.getUpdatedAt(), unitViews, objectiveList);
     }
 
     public AdminSkill createSkill(SkillRequest req) {
+        return createSkill(req, null);
+    }
+
+    /** Creates a course owned by {@code ownerId} (the teacher who made it, or an admin). */
+    public AdminSkill createSkill(SkillRequest req, UUID ownerId) {
         Skill s = new Skill();
         apply(s, req);
         s.setPosition(skills.maxPosition() + 1);
+        s.setOwnerId(ownerId);
         skills.save(s);
         log.info("Skill created: {}", s.getSlug());
         return skill(s.getId());
@@ -437,9 +474,10 @@ public class AdminService {
 
     // ---- helpers -----------------------------------------------------------
 
-    private AdminLesson adminLesson(Lesson l, List<Views.ResourceView> files) {
+    private AdminLesson adminLesson(Lesson l, List<Views.ResourceView> files, Set<UUID> objectiveIds) {
         return new AdminLesson(l.getId(), l.getTitle(), l.getKind().name(), l.getBody(), l.getVideoUrl(),
-                l.getVideoStoragePath() != null, l.getVideoMime(), l.getDurationSeconds(), files);
+                l.getVideoStoragePath() != null, l.getVideoMime(), l.getDurationSeconds(), files,
+                List.copyOf(objectiveIds));
     }
 
     private List<String> storagePathsOfUnit(UUID unitId) {

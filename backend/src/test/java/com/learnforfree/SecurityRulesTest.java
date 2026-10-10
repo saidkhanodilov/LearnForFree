@@ -30,15 +30,21 @@ import com.learnforfree.config.SecurityConfig;
 import com.learnforfree.security.ProfileAuthenticationConverter;
 import com.learnforfree.service.AdminService;
 import com.learnforfree.service.AdminViews;
+import com.learnforfree.service.AnnouncementService;
+import com.learnforfree.service.ClassReport;
+import com.learnforfree.service.ContentManager;
+import com.learnforfree.service.ObjectiveService;
+import com.learnforfree.service.PathService;
 import com.learnforfree.service.CatalogService;
 import com.learnforfree.service.ProfileService;
 import com.learnforfree.service.ProgressService;
 import com.learnforfree.service.QuizService;
 import com.learnforfree.service.ReminderService;
 import com.learnforfree.web.AdminController;
+import com.learnforfree.web.ManageController;
 import com.learnforfree.web.PublicController;
 
-@WebMvcTest(controllers = {PublicController.class, AdminController.class}, properties = {
+@WebMvcTest(controllers = {PublicController.class, AdminController.class, ManageController.class}, properties = {
         "lff.supabase.url=https://example.supabase.co",
         "lff.supabase.publishable-key=sb_publishable_test",
         "lff.supabase.secret-key=sb_secret_test",
@@ -65,6 +71,11 @@ class SecurityRulesTest {
     @MockitoBean AdminService admin;
     @MockitoBean QuizService quizzes;
     @MockitoBean ReminderService reminders;
+    @MockitoBean PathService paths;
+    @MockitoBean AnnouncementService announcements;
+    @MockitoBean ContentManager content;
+    @MockitoBean ObjectiveService objectives;
+    @MockitoBean ClassReport report;
     @MockitoBean ProfileAuthenticationConverter converter;
 
     private static final String USER = UUID.randomUUID().toString();
@@ -91,14 +102,14 @@ class SecurityRulesTest {
         mvc.perform(get("/api/admin/overview")
                         .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/skills").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}")
+        mvc.perform(post("/api/manage/skills").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}")
                         .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void adminsCanReachAdminApi() throws Exception {
-        when(admin.overview()).thenReturn(new AdminViews.Overview(1, 1, 0, 0, 0, 0, 0, 0, 0, List.of(), true));
+        when(admin.overview()).thenReturn(new AdminViews.Overview(1, 1, 0, 0, 0, 0, 0, 0, 0, List.of(), true, 0, 0));
         mvc.perform(get("/api/admin/overview")
                         .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
@@ -106,7 +117,7 @@ class SecurityRulesTest {
 
     @Test
     void invalidInputIsRejected() throws Exception {
-        mvc.perform(post("/api/admin/skills").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/manage/skills").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"\",\"accent\":\"red\"}")
                         .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isBadRequest());
@@ -165,5 +176,44 @@ class SecurityRulesTest {
         mvc.perform(get("/api/config"))
                 .andExpect(jsonPath("$.supabaseKey").value("sb_publishable_test"))
                 .andExpect(jsonPath("$.vapidPublicKey").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void teachersCannotReachTheAdminArea() throws Exception {
+        mvc.perform(get("/api/admin/overview")
+                        .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_TEACHER"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/users")
+                        .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_TEACHER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void learnersCannotReachTheAuthoringArea() throws Exception {
+        mvc.perform(get("/api/manage/skills")
+                        .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/manage/overview")
+                        .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void teachersReachAuthoringButNotAdminOnlyActions() throws Exception {
+        when(content.listCourses(any())).thenReturn(List.of());
+        mvc.perform(get("/api/manage/skills")
+                        .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_TEACHER"))))
+                .andExpect(status().isOk());
+        // Reordering the shared course list is admin-only, enforced in ContentManager; the endpoint itself is open to managers.
+        mvc.perform(get("/api/admin/announcements")
+                        .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_TEACHER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anonymousVisitorsCannotUseAuthoringButCanBrowsePaths() throws Exception {
+        mvc.perform(get("/api/manage/skills")).andExpect(status().isUnauthorized());
+        when(paths.listPublished(any())).thenReturn(List.of());
+        mvc.perform(get("/api/paths")).andExpect(status().isOk());
     }
 }

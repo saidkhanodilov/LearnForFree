@@ -38,9 +38,11 @@ public class ProgressService {
     private final ProfileService profiles;
     private final QuizService quizzes;
     private final ReminderService reminders;
+    private final PathService paths;
 
     public ProgressService(LessonProgressRepository progress, CatalogService catalog, ProfileService profiles,
-                           QuizService quizzes, ReminderService reminders) {
+                           QuizService quizzes, ReminderService reminders, PathService paths) {
+        this.paths = paths;
         this.progress = progress;
         this.catalog = catalog;
         this.profiles = profiles;
@@ -65,7 +67,7 @@ public class ProgressService {
         Profile p = profiles.get(user.id());
         Pulse pulse = pulse(user.id(), zone);
         return new Views.Summary(p.getFullName(), user.admin(), pulse.streak(), pulse.xp(), pulse.lessonsToday(),
-                Gamification.DAILY_GOAL, reminders.status(user.id()));
+                Gamification.DAILY_GOAL, reminders.status(user.id()), user.teacher());
     }
 
     /** Recent activity for one learner, computed in their time zone. */
@@ -142,6 +144,6 @@ public class ProgressService {
                 new Views.Stats(done.size(), continuing.size(), skillsCompleted, Math.round(seconds / 60f),
                         pulse.passedQuizzes(), pulse.streak(), pulse.xp(), pulse.lessonsToday(),
                         Gamification.DAILY_GOAL),
-                continuing, recent, explore.stream().limit(6).toList());
+                continuing, recent, explore.stream().limit(6).toList(), paths.inProgress(user));
     }
 }

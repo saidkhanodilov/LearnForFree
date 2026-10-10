@@ -20,6 +20,10 @@ public interface PushSubscriptionRepository extends JpaRepository<PushSubscripti
 
     long countByUserId(UUID userId);
 
+    /** Devices of everyone whose role is one of the given roles (announcement broadcasts). */
+    @org.springframework.data.jpa.repository.Query("select s from PushSubscription s, Profile p where s.userId = p.id and p.role in :roles")
+    List<PushSubscription> findForRoles(@org.springframework.data.repository.query.Param("roles") java.util.Collection<String> roles);
+
     @Transactional
     long deleteByUserIdAndEndpoint(UUID userId, String endpoint);
 

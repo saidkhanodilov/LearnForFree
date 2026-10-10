@@ -23,6 +23,16 @@ function quizRow(unit) {
     h('span', { class: q.passed ? 'check done' : 'check', 'aria-hidden': 'true' }, icon('check')));
 }
 
+/** What this course teaches. Each objective ticks off once every lesson that teaches it is complete. */
+function objectivesCard(s) {
+  return h('section', { class: 'card card-pad objective-card', 'aria-labelledby': 'objectives-title' },
+    h('h2', { id: 'objectives-title' }, 'What you will be able to do'),
+    h('ul', { class: 'checklist' }, s.objectives.map((o) => h('li', { class: o.achieved ? 'is-done' : '' },
+      icon(o.achieved ? 'check_circle' : 'target'),
+      h('span', {}, o.text),
+      h('span', { class: 'sr-only' }, o.achieved ? ' (achieved)' : '')))));
+}
+
 async function main() {
   const slug = new URLSearchParams(location.search).get('s');
   const session = await layout();
@@ -68,6 +78,7 @@ async function main() {
 
   const units = h('div', {},
     s.descriptionHtml ? h('div', { class: 'card card-pad prose mb' , trustedHtml: s.descriptionHtml }) : null,
+    s.objectives?.length ? objectivesCard(s) : null,
     s.units.length ? null : h('div', { class: 'empty' }, 'Lessons for this skill are coming soon.'),
     s.units.map((u, i) => h('section', { class: 'card unit', id: `unit-${i + 1}` },
       h('div', { class: 'unit-head' },

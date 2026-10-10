@@ -46,6 +46,10 @@ public class Skill {
     @Column(nullable = false)
     private int position;
 
+    /** The teacher who owns this course. Only the owner and admins may edit it. Null only for legacy rows. */
+    @Column(name = "owner_id")
+    private UUID ownerId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -74,6 +78,8 @@ public class Skill {
     public void setPublished(boolean published) { this.published = published; }
     public int getPosition() { return position; }
     public void setPosition(int position) { this.position = position; }
+    public UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(UUID ownerId) { this.ownerId = ownerId; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -15,7 +15,8 @@ public class WebConfig implements WebMvcConfigurer {
 
     private static final String[] PAGES = {
         "about", "login", "signup", "forgot-password", "reset-password",
-        "dashboard", "skill", "lesson", "quiz", "admin", "account"
+        "dashboard", "skill", "lesson", "quiz", "admin", "account",
+        "teacher", "paths", "path"
     };
 
     @Override

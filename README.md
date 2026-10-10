@@ -130,6 +130,30 @@ passing score (70% by default). Learners find the quiz at the end of the unit. A
 on the server, and the correct answers are only revealed after a learner submits. Learners can retake a quiz as often
 as they like; the outline shows their best score and a ✓ once they pass.
 
+## Roles, teaching and learning paths
+
+There are three roles, and the server decides them from our own database (never from the sign-in token):
+
+| Role | What they can do |
+|---|---|
+| **Learner** | Learn courses and paths, take quizzes, see their objectives and streak, receive announcements. |
+| **Teacher** | Everything a learner can do, plus create and manage **their own** courses, lessons, quizzes, learning objectives, learning paths, and see the class progress for those courses. |
+| **Admin** | Everything, for every course and path, plus learners and roles, announcements, and site analytics. |
+
+**Making a teacher:** an admin opens **Admin → Learners**, finds the person, and sets their role to *Teacher*. The person then signs in on the **Teacher** tab of the sign-in page, which opens the teaching console at `/teacher`.
+
+**Teacher tools**
+- **Courses:** units, lessons (Markdown with a live preview), quizzes, videos and files. Each course belongs to the teacher who made it.
+- **Learning objectives:** what a learner should know by the end of a course. Lessons are tagged with the objectives they teach, and learners see a checklist that ticks off as they complete those lessons.
+- **Classes:** for each course, who is studying, how far they are, and which objectives the class has achieved. Export to CSV.
+- **Learning paths:** an ordered journey through several of the teacher's courses.
+
+**Announcements:** admins send a message to students, teachers or everyone. It appears in the bell in the header, with an unread badge, and is sent as a push notification to the matching devices. Links must be pages on this site.
+
+**Security rules behind this:** a teacher can only change courses and paths they own (the check is in one place, `ContentManager`, and an unauthorised request gets a 404 so course IDs cannot be probed). Only admins can reorder the shared course list, send announcements, or change roles. Class reports show learners' names but not their email addresses. Announcement links are checked to be same-site paths.
+
+Migration `V5` adds the teacher role, course ownership, objectives, learning paths and announcements. It is additive, and it assigns existing courses to the first admin.
+
 ## Scaling and caching
 
 - **Course catalogue cache.** Learner pages read the whole published catalogue, so it is kept in memory as one snapshot (`CatalogCache`). An admin change drops the snapshot as soon as its transaction commits, so learners see edits on the next request. Every catalogue entity (`Skill`, `Unit`, `Lesson`) carries a JPA listener, so new write paths are covered automatically.

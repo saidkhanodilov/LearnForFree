@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admin — LearnForFree</title>
-  <meta name="description" content="Manage courses, learners and activity.">
+  <meta name="description" content="Manage courses, paths, classes, learners and announcements.">
   <meta name="theme-color" content="#4F46E5">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="/manifest.webmanifest?v=2">
+  <link rel="stylesheet" href="/css/app.css?v=2">
   <script src="/vendor/supabase-2.117.2.js" defer></script>
   <script type="module" src="/js/pages/admin.js"></script>
 </head>
@@ -20,7 +20,10 @@
       <div class="group">Manage</div>
       <button type="button" data-section="overview" aria-current="page">Overview</button>
       <button type="button" data-section="courses">Courses</button>
+      <button type="button" data-section="paths">Learning paths</button>
+      <button type="button" data-section="classes">Classes</button>
       <button type="button" data-section="learners">Learners</button>
+      <button type="button" data-section="announcements">Announcements</button>
       <div class="foot">Changes go live as soon as you save them.</div>
     </aside>
     <main class="console-main" id="main-content">
@@ -32,7 +35,10 @@
       </div>
       <section id="section-overview" aria-labelledby="console-title"></section>
       <section id="section-courses" hidden aria-labelledby="console-title"></section>
+      <section id="section-paths" hidden aria-labelledby="console-title"></section>
+      <section id="section-classes" hidden aria-labelledby="console-title"></section>
       <section id="section-learners" hidden aria-labelledby="console-title"></section>
+      <section id="section-announcements" hidden aria-labelledby="console-title"></section>
     </main>
   </div>
   <dialog class="modal" id="lesson-dialog"></dialog>

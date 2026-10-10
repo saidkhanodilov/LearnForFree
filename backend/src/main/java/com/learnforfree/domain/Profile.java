@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 public class Profile {
 
     public static final String ROLE_STUDENT = "student";
+    public static final String ROLE_TEACHER = "teacher";
     public static final String ROLE_ADMIN = "admin";
     public static final int DEFAULT_REMINDER_HOUR = 19;
 
@@ -50,6 +51,10 @@ public class Profile {
     @Column(name = "last_reminded_on")
     private LocalDate lastRemindedOn;
 
+    /** When the learner last opened the announcements list. Anything newer is unread. */
+    @Column(name = "last_seen_announcements_at", nullable = false)
+    private Instant lastSeenAnnouncementsAt = Instant.now();
+
     protected Profile() {
     }
 
@@ -61,6 +66,10 @@ public class Profile {
 
     public boolean isAdmin() {
         return ROLE_ADMIN.equals(role);
+    }
+
+    public boolean isTeacher() {
+        return ROLE_TEACHER.equals(role);
     }
 
     public UUID getId() { return id; }
@@ -80,5 +89,7 @@ public class Profile {
     public boolean isRemindersEnabled() { return remindersEnabled; }
     public void setRemindersEnabled(boolean remindersEnabled) { this.remindersEnabled = remindersEnabled; }
     public LocalDate getLastRemindedOn() { return lastRemindedOn; }
+    public Instant getLastSeenAnnouncementsAt() { return lastSeenAnnouncementsAt; }
+    public void setLastSeenAnnouncementsAt(Instant at) { this.lastSeenAnnouncementsAt = at; }
     public void setLastRemindedOn(LocalDate lastRemindedOn) { this.lastRemindedOn = lastRemindedOn; }
 }

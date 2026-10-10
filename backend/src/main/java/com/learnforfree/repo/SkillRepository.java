@@ -17,6 +17,8 @@ public interface SkillRepository extends JpaRepository<Skill, UUID> {
 
     long countByPublishedTrue();
 
+    List<Skill> findByOwnerIdOrderByPositionAscCreatedAtAsc(UUID ownerId);
+
     List<Skill> findAllByOrderByPositionAscCreatedAtAsc();
 
     List<Skill> findAllByPublishedTrueOrderByPositionAscCreatedAtAsc();

@@ -15,6 +15,9 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
 
     List<LessonProgress> findByUserIdOrderByCompletedAtDesc(UUID userId);
 
+    /** Everyone's completions for the given lessons (teacher class reports). */
+    List<LessonProgress> findByLessonIdIn(Collection<UUID> lessonIds);
+
     /** True if this learner completed something at or after the given instant (used for "today"). */
     boolean existsByUserIdAndCompletedAtGreaterThanEqual(UUID userId, Instant since);
 
