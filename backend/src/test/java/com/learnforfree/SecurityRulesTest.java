@@ -1,11 +1,14 @@
 package com.learnforfree;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
@@ -31,6 +34,7 @@ import com.learnforfree.service.CatalogService;
 import com.learnforfree.service.ProfileService;
 import com.learnforfree.service.ProgressService;
 import com.learnforfree.service.QuizService;
+import com.learnforfree.service.ReminderService;
 import com.learnforfree.web.AdminController;
 import com.learnforfree.web.PublicController;
 
@@ -38,6 +42,10 @@ import com.learnforfree.web.PublicController;
         "lff.supabase.url=https://example.supabase.co",
         "lff.supabase.publishable-key=sb_publishable_test",
         "lff.supabase.secret-key=sb_secret_test",
+        // Keep this test independent of any real push keys in the local .env file.
+        "lff.push.vapid-public-key=",
+        "lff.push.vapid-private-key=",
+        "lff.push.subject=",
         "lff.admin-emails=",
         "lff.native-tool.inspector-path=missing"})
 class SecurityRulesTest {
@@ -56,6 +64,7 @@ class SecurityRulesTest {
     @MockitoBean ProfileService profiles;
     @MockitoBean AdminService admin;
     @MockitoBean QuizService quizzes;
+    @MockitoBean ReminderService reminders;
     @MockitoBean ProfileAuthenticationConverter converter;
 
     private static final String USER = UUID.randomUUID().toString();
@@ -89,7 +98,7 @@ class SecurityRulesTest {
 
     @Test
     void adminsCanReachAdminApi() throws Exception {
-        when(admin.overview()).thenReturn(new AdminViews.Overview(1, 1, 0, 0, 0, 0, true));
+        when(admin.overview()).thenReturn(new AdminViews.Overview(1, 1, 0, 0, 0, 0, 0, 0, 0, List.of(), true));
         mvc.perform(get("/api/admin/overview")
                         .with(jwt().jwt(j -> j.subject(USER)).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
@@ -110,5 +119,51 @@ class SecurityRulesTest {
                 .andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.containsString("script-src 'self'")))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+    }
+
+    @Test
+    void apiResponsesAreNeverStored() throws Exception {
+        when(catalog.listSkills(any())).thenReturn(List.of());
+        mvc.perform(get("/api/skills"))
+                .andExpect(header().string("Cache-Control", "no-store"));
+    }
+
+    @Test
+    void staticFilesAreKeptButRevalidated() throws Exception {
+        // Not "no-store": browsers keep the file and only re-check it, so deploys take effect at once.
+        mvc.perform(get("/css/app.css"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-cache"));
+    }
+
+    @Test
+    void fontsAndStylesAreOnlyLoadedFromOwnSite() throws Exception {
+        // The site is self-hosted, so no third-party host may receive visitors' requests.
+        when(catalog.listSkills(any())).thenReturn(List.of());
+        mvc.perform(get("/api/skills"))
+                .andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.containsString("font-src 'self';")))
+                .andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.containsString("style-src 'self';")))
+                .andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("googleapis"))));
+    }
+
+    @Test
+    void reminderTimesAreClockHoursAndSavedForTheLearner() throws Exception {
+        mvc.perform(put("/api/me/reminders").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enabled\":true,\"hour\":25,\"timeZone\":\"UTC\"}")
+                        .with(jwt().jwt(j -> j.subject(USER))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/me/reminders").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enabled\":true,\"hour\":19,\"timeZone\":\"Asia/Tashkent\"}")
+                        .with(jwt().jwt(j -> j.subject(USER))))
+                .andExpect(status().isNoContent());
+        verify(reminders).savePreferences(UUID.fromString(USER), true, 19, "Asia/Tashkent");
+    }
+
+    @Test
+    void configPublishesNoPushKeyWhenRemindersAreOff() throws Exception {
+        mvc.perform(get("/api/config"))
+                .andExpect(jsonPath("$.supabaseKey").value("sb_publishable_test"))
+                .andExpect(jsonPath("$.vapidPublicKey").value(org.hamcrest.Matchers.nullValue()));
     }
 }

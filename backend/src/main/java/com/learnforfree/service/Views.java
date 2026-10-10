@@ -69,7 +69,16 @@ public final class Views {
     }
 
     public record Stats(int lessonsCompleted, int skillsStarted, int skillsCompleted, int minutesLearned,
-                        int quizzesPassed) {
+                        int quizzesPassed, int streakDays, int xp, int lessonsToday, int dailyGoal) {
+    }
+
+    /** Reminder settings as the learner sees them. */
+    public record Reminders(boolean available, boolean enabled, int hour, long devices) {
+    }
+
+    /** The small amount of state the app shell needs on every page: header chips, admin link, reminders. */
+    public record Summary(String fullName, boolean admin, int streakDays, int xp, int lessonsToday, int dailyGoal,
+                          Reminders reminders) {
     }
 
     public record ContinueItem(String slug, String title, String accent, int completedLessons, int totalLessons,

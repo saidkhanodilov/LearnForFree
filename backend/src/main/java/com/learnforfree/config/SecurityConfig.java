@@ -28,8 +28,8 @@ public class SecurityConfig {
         String csp = String.join("; ",
                 "default-src 'self'",
                 "script-src 'self'",
-                "style-src 'self' https://fonts.googleapis.com",
-                "font-src 'self' https://fonts.gstatic.com",
+                "style-src 'self'",
+                "font-src 'self'",
                 "img-src 'self' data: " + supabase,
                 "media-src 'self' blob: " + supabase,
                 "connect-src 'self' " + supabase,
@@ -51,6 +51,9 @@ public class SecurityConfig {
                 .anyRequest().permitAll())
             .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(converter)))
             .headers(h -> h
+                // Security's default "no-store" would stop browsers caching the static site. WebConfig
+                // sets no-store on API responses instead, where it belongs.
+                .cacheControl(c -> c.disable())
                 .contentSecurityPolicy(c -> c.policyDirectives(csp))
                 .referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .frameOptions(f -> f.deny())

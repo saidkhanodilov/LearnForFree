@@ -41,9 +41,12 @@ public class AdminController {
         return admin.overview();
     }
 
+    /** One page of learners. Pages are capped at 100 so one request can never pull the whole table. */
     @GetMapping("/users")
-    public List<AdminViews.AdminUser> users() {
-        return admin.users();
+    public AdminViews.UserPage users(@RequestParam(defaultValue = "") String q,
+                                     @RequestParam(defaultValue = "0") int page,
+                                     @RequestParam(defaultValue = "25") int size) {
+        return admin.users(q, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
     }
 
     @PutMapping("/users/{id}/role")

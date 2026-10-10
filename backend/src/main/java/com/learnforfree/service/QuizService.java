@@ -114,6 +114,12 @@ public class QuizService {
         return out;
     }
 
+    /** Every passed attempt, used for streaks (by day) and XP (by unit). */
+    @Transactional(readOnly = true)
+    public List<QuizAttempt> passedAttempts(UUID userId) {
+        return attempts.findByUserId(userId).stream().filter(QuizAttempt::isPassed).toList();
+    }
+
     /** Number of distinct unit quizzes this learner has passed. */
     @Transactional(readOnly = true)
     public int passedCount(UUID userId) {

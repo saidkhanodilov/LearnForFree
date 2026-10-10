@@ -23,6 +23,14 @@ dependencies {
     implementation 'org.flywaydb:flyway-database-postgresql'
     implementation 'org.commonmark:commonmark:0.24.0'
     implementation 'org.commonmark:commonmark-ext-gfm-tables:0.24.0'
+    // Web Push (RFC 8030/8291/8292) for daily learning reminders on phones.
+    implementation('nl.martijndwars:web-push:5.1.2') {
+        exclude group: 'org.bouncycastle', module: 'bcprov-jdk15on' // we use the maintained jdk18on build
+    }
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.86'
+    // The push client's HTTP types (HttpResponse) are used in WebPushGateway, so the module must compile against them.
+    implementation 'org.apache.httpcomponents:httpasyncclient:4.1.5'
+    implementation 'org.bitbucket.b_c:jose4j:0.9.7' // signs the VAPID authorisation header (0.9.4+ includes a published DoS fix)
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

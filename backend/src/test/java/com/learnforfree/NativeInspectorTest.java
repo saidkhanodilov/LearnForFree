@@ -33,7 +33,7 @@ class NativeInspectorTest {
     @BeforeEach
     void setUp() {
         String path = System.getProperty("lff.native.inspector-path", "../native/build/lff-inspect");
-        inspector = new NativeInspector(new AppProperties(null, "", new AppProperties.Native(path)),
+        inspector = new NativeInspector(new AppProperties(null, "", new AppProperties.Native(path), null),
                 JsonMapper.builder().build());
         assumeTrue(inspector.available(), "C++ inspector not built");
     }

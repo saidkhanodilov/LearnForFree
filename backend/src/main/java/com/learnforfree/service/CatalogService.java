@@ -38,10 +38,11 @@ public class CatalogService {
     private final LessonProgressRepository progress;
     private final StorageClient storage;
     private final QuizService quizzes;
+    private final CatalogCache cache;
 
     public CatalogService(SkillRepository skills, UnitRepository units, LessonRepository lessons,
                           ResourceRepository resources, LessonProgressRepository progress, StorageClient storage,
-                          QuizService quizzes) {
+                          QuizService quizzes, CatalogCache cache) {
         this.skills = skills;
         this.units = units;
         this.lessons = lessons;
@@ -49,10 +50,11 @@ public class CatalogService {
         this.progress = progress;
         this.storage = storage;
         this.quizzes = quizzes;
+        this.cache = cache;
     }
 
     CatalogTree tree(boolean includeUnpublished) {
-        return CatalogTree.load(skills, units, lessons, includeUnpublished);
+        return cache.tree(includeUnpublished);
     }
 
     Set<UUID> completedBy(CurrentUser user) {

@@ -12,4 +12,6 @@ public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, UUID> 
     List<QuizAttempt> findByUserId(UUID userId);
 
     List<QuizAttempt> findByUserIdAndUnitIdOrderByCreatedAtDesc(UUID userId, UUID unitId);
+
+    long countByPassedTrue();
 }

@@ -1,6 +1,11 @@
 package com.learnforfree.config;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -18,5 +23,17 @@ public class WebConfig implements WebMvcConfigurer {
         for (String page : PAGES) {
             registry.addViewController("/" + page).setViewName("forward:/" + page + ".html");
         }
+    }
+
+    /** Learner and admin data must never be kept by a browser or a shared cache. */
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new HandlerInterceptor() {
+            @Override
+            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+                response.setHeader("Cache-Control", "no-store");
+                return true;
+            }
+        }).addPathPatterns("/api/**");
     }
 }
