@@ -1,0 +1,17 @@
+<!-- OpenAI Codex assisted with this registration form. -->
+<section class="auth paper">
+  <h1>Create your account</h1>
+  <p>Save completed lessons and quiz scores as you learn.</p>
+  <form action="/signup" method="post">
+    <input type="hidden" name="token" value="{{token}}">
+    <label>Username
+      <input name="name" autocomplete="username" minlength="3" maxlength="30" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+    </label>
+    <p><small>Use at least 10 characters.</small></p>
+    <button>Create account</button>
+  </form>
+  <a href="/signin">Already registered? Sign in</a>
+</section>

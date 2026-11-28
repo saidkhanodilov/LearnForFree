@@ -1,0 +1,16 @@
+<!-- OpenAI Codex assisted with this sign-in form. -->
+<section class="auth paper">
+  <h1>Welcome back</h1>
+  <p>Sign in to continue your learning path.</p>
+  <form action="/signin" method="post">
+    <input type="hidden" name="token" value="{{token}}">
+    <label>Username
+      <input name="name" autocomplete="username" minlength="3" maxlength="30" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" maxlength="128" required>
+    </label>
+    <button>Sign in</button>
+  </form>
+  <a href="/signup">Create an account</a>
+</section>

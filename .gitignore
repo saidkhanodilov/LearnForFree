@@ -1,19 +1,5 @@
-# secrets
-.env
-.env.*
-!.env.example
-
-# build output
-backend/build/
-backend/.gradle/
-native/build/
-native/compile_commands.json
-
-# editors / OS
+target/
 .idea/
-.vscode/
 *.iml
 .DS_Store
-
-# IDE (VS Code Java) compile output
-backend/bin/
+data/
