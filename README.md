@@ -1,29 +1,47 @@
 # LearnForFree
 
-An empty classroom for any subject. Teachers add courses, units, lessons and quiz questions. Learners save progress and see how their answers were graded.
+LearnForFree is a free classroom for any subject. A teacher organizes a course into units, writes lessons, and adds quiz questions. A learner can work through those lessons independently or answer a live question with the class.
 
-## Run
+## How the classroom works
 
-Use JDK 17+, Maven 3.9+ and a C++17 compiler. In the folder containing pom.xml:
+- **Learners** read lessons, take unit quizzes, and see which answers they missed. The **My learning** page shows their progress in each course.
+- **Teachers** create courses and edit their lessons and quizzes. They can also open a quiz question for a live vote.
+- **The admin** grants teacher access to registered users.
+
+## Where Java and C++ fit
+
+Java serves the pages, handles sign-in, and saves classroom work in the local `data/` folder. C++ grades quizzes, counts live votes, calculates course progress, and chooses what opens after a lesson.
+
+For example, when a learner finishes the last lesson in a unit, Java asks C++ for the next page. C++ chooses the unit quiz if one exists, or the course outline otherwise. Java then saves the completion and opens that page.
+
+## Run locally
+
+You need JDK 17 or newer, Maven 3.9 or newer, and a C++17 compiler. From the folder containing `pom.xml`, build the project:
 
 ```sh
 mvn package
+```
+
+On the first run, create the admin account and choose a password:
+
+```sh
 java -jar target/learnforfree-1.0.jar owner
+```
+
+Start the website:
+
+```sh
 java -jar target/learnforfree-1.0.jar
 ```
 
-The middle command creates your admin account once, in a terminal with the server stopped. Open **http://localhost:8080** and sign in as **owner**. On later starts use the last command. Grant teacher access in Admin panel.
+Open http://localhost:8080 and sign in as `owner`. New installations start with an empty course library.
 
-## Try the live question
+## Live presentation
 
-1. In **Teacher panel**, create a course, unit, and quiz question. Select **Ask the class** beside the saved question.
-2. Sign in as a learner in a private browser window. Open **Live question** and tap an answer.
-3. Watch the teacher’s chart update, then choose **Close and reveal answer**. Each learner gets one vote. The class shares one active question at a time. Starting the next round or restarting the server clears that activity. Regular quiz results and lessons are saved on disk.
-
-To use separate devices on a trusted classroom LAN, run `java -Dlff.bind=0.0.0.0 -jar target/learnforfree-1.0.jar` and open the laptop’s LAN address on port 8080. The default address is local to one laptop.
-
-Java handles pages, accounts and saved classroom work. C++ grades quizzes, tallies live votes, counts completed lessons per course and chooses where a learner goes after finishing a lesson. The project uses the Java and C++ standard libraries.
+1. In the teacher panel, open a unit with a saved quiz question and select **Ask the class**.
+2. In a private browser window, sign in as a learner, open **Live question**, and vote.
+3. Return to the teacher window to show the vote count and percentages. Select **Close and reveal answer** to show the correct choice.
 
 ## Credits
 
-The supplied project provided the LearnForFree concept, original logo and grade cutoffs. Notices for the original material and bundled fonts are in NOTICES.txt. OpenAI Codex assisted with the application and artwork. Acknowledge the assistance your team used in the report, including earlier Claude assistance where applicable.
+Claude and OpenAI Codex assisted with development. Credits for the original project material and bundled fonts are in [NOTICES.txt](NOTICES.txt).
