@@ -1,91 +1,226 @@
-/* Shared colours, type and controls. OpenAI Codex assisted with these styles. */
+/* Load the two fonts used on the website. */
 @font-face {
     font-family: Jakarta;
-    src: url(jakarta.woff2);
+    src: url("jakarta.woff2");
     font-weight: 200 800;
     font-display: swap;
 }
+
 @font-face {
     font-family: Bricolage;
-    src: url(bricolage.ttf);
+    src: url("bricolage.ttf");
     font-weight: 800;
     font-display: swap;
 }
+
+/* Color system: deep forest-slate canvas, elevated cards, high-contrast typography */
 :root {
     color-scheme: dark;
-    --page: #111613;
-    --panel: #1b231e;
-    --line: #3e5043;
-    --amber: #f0be68;
-    --green: #2e8b58;
-    --mint: #a5e7bc;
+    --page: #0c120e;
+    --panel: #141d17;
+    --panel-elevated: #1b261f;
+    --input-bg: #0f1612;
+    --line: #28382e;
+    --line-strong: #384f41;
+    --text: #f3f5f1;
+    --text-muted: #9eb0a3;
+    --amber: #f4b860;
+    --green: #38d388;
+    --green-hover: #52e29c;
+    --mint: #8be9b9;
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
 }
-* { box-sizing: border-box; }
+
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
+    min-height: 100vh;
+    background:
+            radial-gradient(circle at 12% 0%, rgba(56, 211, 136, 0.08), transparent 42%),
+            radial-gradient(circle at 88% 8%, rgba(244, 184, 96, 0.06), transparent 38%),
+            var(--page);
+    color: var(--text);
+    font-family: Jakarta, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
     overflow-wrap: anywhere;
-    background: var(--page);
-    color: #f5f4e9;
-    font: 1rem/1.65 Jakarta, sans-serif;
 }
+
+/* Headings */
 h1, h2, h3 {
     font-family: Bricolage, sans-serif;
-    line-height: 1.1;
-    margin: 0 0 1rem;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.9rem;
+    color: #ffffff;
 }
-h1 { font-size: 3rem; }
-h2 { font-size: 2rem; }
-p { margin: 1rem 0; }
-a, summary { color: var(--mint); }
-summary { cursor: pointer; }
+
+h1 {
+    font-size: 2.75rem;
+}
+
+h2 {
+    font-size: 1.85rem;
+}
+
+h3 {
+    font-size: 1.3rem;
+}
+
+p {
+    margin: 0.9rem 0;
+    color: var(--text-muted);
+}
+
+/* Links and disclosures */
+a, summary {
+    color: var(--mint);
+    transition: color 0.16s ease, opacity 0.16s ease;
+}
+
+a:hover {
+    color: #b8f7d6;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: 700;
+    padding: 0.35rem 0;
+    user-select: none;
+}
+
+/* Buttons */
 button, .button {
-    display: inline-block;
-    background: var(--green);
-    color: #031007;
-    border: 0;
-    border-radius: 6px;
-    padding: .85rem 1.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: var(--green);
+    color: #04130a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 0.78rem 1.35rem;
     font: inherit;
-    font-weight: 800;
+    font-size: 0.95rem;
+    font-weight: 750;
     text-decoration: none;
     cursor: pointer;
+    box-shadow: 0 2px 10px rgba(56, 211, 136, 0.2);
+    transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+
+
 }
-button:hover, .button:hover { background: #7dc597; }
+
+button:hover, .button:hover {
+    background-color: var(--green-hover);
+    color: #04130a;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(56, 211, 136, 0.28);
+}
+
+button:active, .button:active {
+    transform: translateY(0);
+}
+
+/* Forms and inputs */
 label {
     display: block;
     font-weight: 650;
-    margin: 1.2rem 0;
+    font-size: 0.94rem;
+    color: var(--text);
+    margin: 1.15rem 0;
 }
+
 input, textarea, select {
     display: block;
     width: 100%;
     min-width: 0;
-    padding: .8rem;
-    margin-top: .35rem;
-    border: 1px solid #7a8c7d;
-    border-radius: 5px;
-    background: var(--page);
-    color: inherit;
+    padding: 0.78rem 0.95rem;
+    margin-top: 0.42rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background-color: var(--input-bg);
+    color: var(--text);
     font: inherit;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    margin-bottom: 25px;
 }
-input[type=radio] {
-    display: inline;
-    width: auto;
-    margin-right: .7rem;
-    accent-color: var(--mint);
+
+input::placeholder, textarea::placeholder {
+    color: #637569;
 }
+
+input:hover, textarea:hover, select:hover {
+    border-color: #4d6b58;
+}
+
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(56, 211, 136, 0.18);
+    background-color: #111a14;
+}
+
+input[type="radio"] {
+    display: inline-block;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0 0.75rem 0 0;
+    vertical-align: middle;
+    accent-color: var(--green);
+    cursor: pointer;
+}
+
 fieldset {
     min-width: 0;
     margin: 1.5rem 0;
     border: 1px solid var(--line);
-    padding: 1rem 1.4rem;
+    border-radius: 12px;
+    padding: 1.1rem 1.4rem;
+    background-color: rgba(15, 22, 18, 0.55);
 }
+
+legend {
+    padding: 0 0.5rem;
+    font-weight: 700;
+    color: var(--mint);
+}
+
+/* Live poll progress bars */
 progress {
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
-    height: 1rem;
-    accent-color: var(--green);
+    height: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    background-color: var(--input-bg);
 }
+
+progress::-webkit-progress-bar {
+    background-color: var(--input-bg);
+    border-radius: 999px;
+}
+
+progress::-webkit-progress-value {
+    background: linear-gradient(90deg, var(--green), var(--mint));
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+progress::-moz-progress-bar {
+    background: linear-gradient(90deg, var(--green), var(--mint));
+    border-radius: 999px;
+}
+
+/* Accessibility focus ring */
 :focus-visible {
-    outline: 3px solid var(--mint);
+    outline: 2px solid var(--mint);
     outline-offset: 3px;
 }
