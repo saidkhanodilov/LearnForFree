@@ -1,3 +1,9 @@
+// Studio runs the teacher and admin panels.
+// 1. Lets teachers create courses and add units to them.
+// 2. Checks who can edit each course and its units.
+// 3. Lets teachers add and edit lessons and quiz questions inside a unit.
+// 4. Lets teachers pick a saved question to ask the class live.
+// 5. Lets the admin give or remove teacher access.
 package learnforfree;
 
 import static learnforfree.Web.*;
@@ -18,13 +24,13 @@ class Studio {
     }
 
     private void requireTeacher() {
+
         if (!page.teacher()) throw new Problem(403, "A teacher account is required.");
     }
 
     private boolean owns(Row course) {
         return page.admin() || course.get("owner").equals(page.user.id());
     }
-
     private Row ownedCourse(String id) throws IOException {
         requireTeacher();
         Row course = page.get("courses", id);

@@ -1,3 +1,12 @@
+
+// Accounts handles user sign-ups and logins with 5 main jobs:
+// 1. Creates new user accounts and saves their roles.
+// 2. Scrambles and checks passwords safely so they are never stored as plain text.
+// 3. Creates random secret codes for login cookies and web forms.
+// 4. Tracks active user logins with cookies that expire after 8 hours.
+// 5. Sets up the first main "owner" admin account from the terminal.
+
+
 package learnforfree;
 
 import com.sun.net.httpserver.HttpExchange;

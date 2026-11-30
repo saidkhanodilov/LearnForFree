@@ -1,3 +1,10 @@
+// Learning.java does 6 jobs:
+// 1. Shows the home page and the list of courses.
+// 2. Lets learners search for a course.
+// 3. Shows a course's units, lessons, and quiz links.
+// 4. Opens a lesson so the learner can read it.
+// 5. Saves a lesson as finished and sends the learner to the next page.
+// 6. Shows how many lessons the learner has finished and their quiz scores.
 package learnforfree;
 
 import static learnforfree.Web.*;
@@ -79,7 +86,7 @@ class Learning {
         return "<p>No courses matched your search. " + link("/library", "Show all courses") + "</p>";
     }
 
-    private String courseCard(Row course) throws IOException {
+    private String courseCard(Row course) throws IOException { // created clicable summary of the course
         int count = db.children("units", course.id()).size();
         String length = count == 1 ? "1 unit" : count + " units";
         return """
@@ -95,7 +102,7 @@ class Learning {
     private boolean isComplete(Row lesson) throws IOException {
         if (page.user == null) return false;
         String id = page.user.id() + "_" + lesson.id();
-        return db.find("done", id) != null;
+        return db.find("done", id) != null; // ture or false
     }
 
     private String unitPath(Row unit) throws IOException {

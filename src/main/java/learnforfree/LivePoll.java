@@ -1,4 +1,10 @@
+// LivePoll runs one live classroom question at a time.
+// 1. Lets a teacher start a poll using a saved quiz question.
+// 2. Shows students the A, B, and C buttons and sends their votes to ClassQuestion.
+// 3. Shows how many votes each answer got and its percentage as a bar.
+// 4. Lets the teacher who started the poll or an admin close it and reveal the correct answer.
 package learnforfree;
+
 
 import static learnforfree.Web.*;
 
@@ -6,8 +12,8 @@ import learnforfree.Store.Row;
 
 import java.io.IOException;
 
+
 class LivePoll {
-    // One running server represents one classroom.
     private ClassQuestion current;
     private final String[] choices = {"A", "B", "C"};
 

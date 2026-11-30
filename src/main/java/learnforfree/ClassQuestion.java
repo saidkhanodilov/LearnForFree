@@ -1,3 +1,8 @@
+// Live poll in memory: 3 jobs
+//     1. Hold current question and open/closed status
+//     2. Stop same student from voting twice
+//     3. Count A, B, C votes and percentages using Calculator
+
 package learnforfree;
 
 import learnforfree.Store.Row;

@@ -162,7 +162,7 @@ public:
 
 void printCourseProgress() {
     CourseProgress progress;
-    string typy;
+    string type;
     string id;
     string parent;
 
