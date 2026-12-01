@@ -18,7 +18,20 @@ The teacher opens a saved question. Students choose A, B, or C. The host can clo
 
 <img width="1360" height="985" alt="live-poll" src="https://github.com/user-attachments/assets/b2f51619-361e-407c-9329-075fbe31775c" />
 
+## Opening, Cloud Deployment, and Running
 
+### Public Cloud Access
+Anyone can open the live deployed web application directly in a browser at:
+* **Live URL:** `http://74.148.49.12`
+* **Custom domain (optional):** If a domain or subdomain DNS `A` record is pointed to `74.148.49.12`, it is also accessible via `http://<your-domain>` (or `https://<your-domain>` with TLS enabled).
+
+### How to Open the Project Locally
+1. Clone the repository and open the project folder:
+   ```bash
+   git clone [https://github.com/saidkhanodilov/LearnForFree.git](https://github.com/saidkhanodilov/LearnForFree.git)
+   cd LearnForFree
+
+   
 ## Tools and file structure
 
 We use IntelliJ IDEA as the IDE, Java 17 for the website, C++17 for calculations, and Maven to build both parts. HTML and CSS define the pages. JavaScript lets a teacher import lesson text.
