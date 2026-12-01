@@ -23,8 +23,8 @@ The teacher opens a saved question. Students choose A, B, or C. The host can clo
 ### Public Cloud Access
 Anyone can open the live deployed web application directly in a browser at:
 * **Live URL:** `http://74.148.49.12`
-* **Custom domain (optional):** If a domain or subdomain DNS `A` record is pointed to `74.148.49.12`, it is also accessible via `http://<your-domain>` (or `https://<your-domain>` with TLS enabled).
 
+Unique Domain is coming soon
 ### How to Open the Project Locally
 1. Clone the repository and open the project folder:
    ```bash
