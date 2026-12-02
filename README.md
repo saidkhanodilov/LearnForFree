@@ -3,7 +3,7 @@
 **LearnForFree** brings lessons, quizzes, live classroom polls, and student progress together in one web application. Teachers organize any subject into courses and units, turn saved quiz questions into live classroom polls, and let students see what to study next—while a C++17 calculation engine handles grading, vote tallies, progress metrics, and next-page navigation behind a Java 17 web backend built with Apache Maven.
 
 <p align="center">
-  <img src="images/readmeim.png" alt="LearnForFree Home Screen — The open classroom & Course library" width="860" />
+  <img src="images/readmeim1.png" alt="LearnForFree Home Screen — The open classroom & Course library" width="860" />
 </p>
 
 ---
@@ -43,7 +43,7 @@ When a student submits a quiz, Java loads the answer key and passes it with the 
 Students and teachers sign in through the web interface to browse courses (such as *C++ For Beginners*), complete lessons, and follow ordered unit navigation.
 
 <p align="center">
-  <img src="images/readmeim1.png" alt="LearnForFree Sign-In Screen — Welcome back" width="760" />
+  <img src="images/readmeim.png" alt="LearnForFree Sign-In Screen — Welcome back" width="760" />
 </p>
 
 ### 3. Live Classroom Polls
